@@ -4,13 +4,9 @@
 
 **Measure performance. Discover capacity. Prevent regressions.**
 
-Pulse is a native Rust CLI that benchmarks streaming LLM inference. It connects to a running Ollama or OpenAI-compatible server; it does not run models itself.
+Pulse is a native Rust CLI for benchmarking LLM inference. Benchmark any model served by a supported Ollama or OpenAI-compatible streaming endpoint. Pulse sends requests to the server; it does not load or run models itself.
 
 Use it to answer three questions: How long do responses take? How much traffic can this server handle within my latency budget? Did a change make performance worse?
-
-## Product demo
-
-The 30-second Pulse launch film: a live Ollama benchmark and a measured case study on why more concurrency can mean less useful throughput.
 
 https://github.com/user-attachments/assets/cccc2e9f-d8bf-4afc-b9fe-d4e5ab493836
 
@@ -50,14 +46,20 @@ Add the extracted executable's directory to `PATH` to use `pulse` from anywhere.
 
 ## Quickstart
 
-With Pulse installed, Ollama running locally, and `gemma3:4b` already installed:
+With Pulse installed and Ollama running locally, list the model IDs available on your server:
 
 ```sh
-pulse gemma3:4b
-pulse gemma3:4b --tui
+pulse models
 ```
 
-Run `pulse models` to see which model IDs Ollama reports. The shorthand targets `http://127.0.0.1:11434/api/chat`; it does not download the model, launch a server, or fall back to a hosted API. If Ollama is not running, start it first. If you have a different model installed, substitute its identifier.
+Replace `MODEL_ID` in the examples with the exact ID returned by your server. Pulse does not require a particular model or model family.
+
+```sh
+pulse MODEL_ID
+pulse MODEL_ID --tui
+```
+
+The shorthand uses the local Ollama endpoint at `http://127.0.0.1:11434/api/chat`. It does not download a model, start a server, or fall back to a hosted API. For another server, see [Supported backends](#supported-backends).
 
 No inference server? Try the controlled synthetic workload:
 
@@ -79,21 +81,21 @@ This uses an in-process loopback fixture. Its results are labeled synthetic rath
 
 ```sh
 # Save a benchmark, then vary load or input
-pulse gemma3:4b --output baseline.json
-pulse gemma3:4b -n 100 -c 8 --prompt "Explain how caching changes latency."
-pulse gemma3:4b --dataset examples/prompts.jsonl -n 24 -c 4
+pulse MODEL_ID --output baseline.json
+pulse MODEL_ID -n 100 -c 8 --prompt "Explain how caching changes latency."
+pulse MODEL_ID --dataset examples/prompts.jsonl -n 24 -c 4
 
 # Test capacity at two concurrency levels against a latency ceiling
-pulse capacity --backend ollama --model gemma3:4b --levels 1,2 --requests 8 --repeat 2 --max-end-to-end-ms 4500 --dir study
+pulse capacity --backend ollama --model MODEL_ID --levels 1,2 --requests 8 --repeat 2 --max-end-to-end-ms 4500 --dir study
 
 # Save another run under the same conditions, compare, then inspect and export
-pulse gemma3:4b --output candidate.json
+pulse MODEL_ID --output candidate.json
 pulse compare baseline.json candidate.json
 pulse validate baseline.json
 pulse report baseline.json --format html --output baseline.html
 ```
 
-The dataset example uses the JSONL file in the source checkout. Existing output files are not overwritten. Use `pulse --help` for operations and `pulse MODEL --help` for benchmark options. Scripts can continue using `pulse bench --backend ollama --model gemma3:4b`.
+The dataset example uses the JSONL file in the source checkout. Existing output files are not overwritten. Use `pulse --help` for operations and `pulse MODEL --help` for benchmark options. Scripts can continue using `pulse bench --backend ollama --model MODEL_ID`.
 
 ## Supported backends
 
@@ -103,8 +105,10 @@ The dataset example uses the JSONL file in the source checkout. Existing output 
 | llama.cpp Chat Completions | Verified | Local SSE streaming, tested with a real model on Linux. |
 | Other OpenAI-compatible servers | Protocol compatibility only | Require streaming text and the SSE `[DONE]` marker. Use an explicit endpoint; not every server supports usage events. |
 
+For an OpenAI-compatible server, use the model ID it serves and its streaming Chat Completions URL:
+
 ```sh
-pulse local-model --backend openai --endpoint http://127.0.0.1:8080/v1/chat/completions
+pulse MODEL_ID --backend openai --endpoint http://127.0.0.1:8080/v1/chat/completions
 ```
 
 Set `--include-usage false` if the server doesn't accept usage events. Only benchmark servers you are authorized to load. A GGUF path is not a server: load the weights in a runtime and use the served model ID. See the [user guide](docs/user-guide.md) for credentials and troubleshooting.
@@ -117,7 +121,7 @@ Tokio runs bounded workers; backend adapters turn SSE or NDJSON into observation
 
 ## Example benchmark
 
-The [paired CPU/GPU study](docs/compute-validation.md) ran Gemma 3 4B Q4_K_M under fixed Ollama workloads. The short case shows the difference between response rate and compliant response rate; on the long GPU workload, raising concurrency from 4 to 8 reduced goodput from 5.09 to 4.46 req/s.
+The [paired CPU/GPU study](docs/compute-validation.md) used Gemma 3 4B Q4_K_M as one test model under fixed Ollama workloads. The short case shows the difference between response rate and compliant response rate; on the long GPU workload, raising concurrency from 4 to 8 reduced goodput from 5.09 to 4.46 req/s.
 
 | Short workload, observed concurrency 8 | Successful req/s | Goodput req/s | Met both latency ceilings |
 |---|---:|---:|---:|
