@@ -3,9 +3,9 @@
 ## No install beyond Rust
 
 ```sh
-cargo run --locked -- demo --tui
-cargo run --locked -- demo --backend ollama --output ollama-fixture.json
-cargo run --locked -- demo --behavior mixed --requests 21 --warmup 0 --output mixed.json
+cargo run --locked -- simulate --tui
+cargo run --locked -- simulate --backend ollama --output ollama-fixture.json
+cargo run --locked -- simulate --behavior mixed --requests 21 --warmup 0 --output mixed.json
 ```
 
 The mixed fixture returns HTTP 429 on every sixth dispatched fixture call in a cycle of seven and ends every seventh without a terminal marker. Request-to-outcome assignment can vary with concurrent arrival order. The mixed command returns 2, but still writes its report.

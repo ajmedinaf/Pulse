@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0-rc.1
+
+- Benchmark a running Ollama model with `pulse MODEL`; use the same options and engine as `bench`.
+- List available models via the backend's read-only API with `pulse models`.
+- Use `pulse simulate` for explicitly synthetic workloads. The old command remains a compatibility alias.
+- Add a zero-argument start screen, backend-specific recovery hints, and a product-first quickstart.
+- Keep existing benchmark defaults, report schemas, and experimental evidence.
+
 ## 1.2.1-rc.1
 
 - Adds deterministic validation for individual runs and capacity summaries.

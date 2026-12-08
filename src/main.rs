@@ -1,7 +1,8 @@
 mod capacity_cli;
+mod discovery;
 mod study;
 mod terminal;
-use clap::{Args, Parser, Subcommand};
+use clap::{Args, CommandFactory, FromArgMatches, Parser, Subcommand};
 use pulse::{
     config::{Backend, DEFAULT_PROMPT, Scenario, ScenarioArgs},
     engine::{Engine, FixtureInfo, Live},
@@ -13,7 +14,6 @@ use std::{
     io::{self, Write},
     path::PathBuf,
     process::ExitCode,
-    time::Duration,
 };
 use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
@@ -24,7 +24,8 @@ use tokio_util::sync::CancellationToken;
     bin_name = "pulse",
     version,
     about = "Measure inference performance, discover capacity, and gate regressions",
-    after_help = "Start offline: pulse demo --tui\nUse a local engine: pulse bench --backend ollama --model llama3.2"
+    override_usage = "pulse <MODEL> [OPTIONS]\n       pulse <COMMAND> [OPTIONS]",
+    after_help = "Start with Ollama: pulse gemma3:4b\nInteractive view: pulse gemma3:4b --tui\nBenchmark options: pulse MODEL --help"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -32,6 +33,16 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Command {
+    /// List models reported by a running backend (GET only).
+    Models {
+        #[arg(long, value_enum, default_value = "ollama")]
+        backend: Backend,
+        /// Full model-list URL (not the chat endpoint).
+        #[arg(long)]
+        endpoint: Option<String>,
+        #[arg(long)]
+        api_key_env: Option<String>,
+    },
     /// Check the local runtime and optionally probe a backend's model listing.
     Doctor {
         #[arg(long, value_enum)]
@@ -41,8 +52,9 @@ enum Command {
         #[arg(long, requires = "backend")]
         api_key_env: Option<String>,
     },
-    /// Exercise both stream formats with a deterministic loopback server and no model.
-    Demo(Demo),
+    /// A controlled synthetic inference environment for testing workloads and exploring Pulse without a running model.
+    #[command(alias = "demo")]
+    Simulate(Simulation),
     /// Run one benchmark, with or without the terminal dashboard.
     Bench {
         #[command(flatten)]
@@ -128,7 +140,7 @@ struct Output {
     baseline: Option<PathBuf>,
 }
 #[derive(Args)]
-struct Demo {
+struct Simulation {
     #[command(flatten)]
     out: Output,
     #[arg(long, value_enum, default_value = "openai")]
@@ -153,6 +165,85 @@ struct Demo {
     behavior: Behavior,
 }
 
+#[derive(Parser)]
+#[command(
+    name = "pulse",
+    bin_name = "pulse",
+    about = "Run a benchmark (Ollama by default)."
+)]
+struct QuickBench {
+    /// Model identifier reported by your inference server.
+    #[arg(value_name = "MODEL", conflicts_with = "model")]
+    target: String,
+    #[command(flatten)]
+    scenario: ScenarioArgs,
+    #[command(flatten)]
+    out: Output,
+}
+
+const START: &str = "Pulse: benchmark streaming LLM inference.\n\n\
+  pulse gemma3:4b          Benchmark a model on local Ollama\n\
+  pulse gemma3:4b --tui    Open the interactive dashboard\n\
+  pulse models            List installed models\n\
+  pulse --help            See capacity, comparison, reporting and more";
+
+enum Invocation {
+    Start,
+    Run(Box<Command>),
+    InvalidTarget(&'static str),
+}
+
+fn parse(args: Vec<std::ffi::OsString>) -> Result<Invocation, clap::Error> {
+    let Some(first) = args.get(1) else {
+        return Ok(Invocation::Start);
+    };
+    let root = Cli::command();
+    // Existing subcommands and their aliases always win. Use 'bench --model'
+    // for a model whose identifier matches a reserved command.
+    let shortcut = first.to_str().is_some_and(|first| {
+        !first.starts_with('-') && first != "help" && root.find_subcommand(first).is_none()
+    });
+    if !shortcut {
+        return Cli::try_parse_from(args).map(|cli| Invocation::Run(Box::new(cli.cmd)));
+    }
+    let matches = QuickBench::command()
+        .mut_arg("backend", |arg| arg.default_value("ollama"))
+        .mut_arg("model", |arg| arg.hide(true))
+        .try_get_matches_from(args)?;
+    let quick = QuickBench::from_arg_matches(&matches)?;
+    let mut scenario = quick.scenario;
+    let model = quick.target;
+    let lower = model.to_ascii_lowercase();
+    let drive_path = model.as_bytes().get(1) == Some(&b':')
+        && model
+            .as_bytes()
+            .get(2)
+            .is_some_and(|b| matches!(b, b'/' | b'\\'));
+    let invalid_target = if lower.starts_with("http://") || lower.starts_with("https://") {
+        Some("Pass the server URL with --endpoint and use the model ID as the first argument.")
+    } else if drive_path
+        || model.starts_with('/')
+        || model.starts_with("./")
+        || model.starts_with("../")
+        || model.contains('\\')
+        || lower.ends_with(".gguf")
+    {
+        Some(
+            "Pulse does not load model files. Start an inference server with those weights, then pass the model ID it exposes.",
+        )
+    } else {
+        None
+    };
+    if let Some(message) = invalid_target {
+        return Ok(Invocation::InvalidTarget(message));
+    }
+    scenario.model = Some(model);
+    Ok(Invocation::Run(Box::new(Command::Bench {
+        scenario,
+        out: quick.out,
+    })))
+}
+
 type AppResult<T> = Result<T, Box<dyn std::error::Error>>;
 
 #[tokio::main]
@@ -161,7 +252,19 @@ async fn main() -> ExitCode {
         .with_writer(io::stderr)
         .with_max_level(tracing::Level::WARN)
         .try_init();
-    match execute(Cli::parse().cmd).await {
+    let cmd = match parse(std::env::args_os().collect()) {
+        Ok(Invocation::Run(cmd)) => *cmd,
+        Ok(Invocation::Start) => {
+            println!("{START}");
+            return ExitCode::SUCCESS;
+        }
+        Ok(Invocation::InvalidTarget(message)) => {
+            eprintln!("pulse: {message}");
+            return ExitCode::FAILURE;
+        }
+        Err(error) => error.exit(),
+    };
+    match execute(cmd).await {
         Ok(code) => ExitCode::from(code),
         Err(error) => {
             eprintln!("pulse: {error}");
@@ -172,6 +275,13 @@ async fn main() -> ExitCode {
 
 async fn execute(cmd: Command) -> AppResult<u8> {
     match cmd {
+        Command::Models {
+            backend,
+            endpoint,
+            api_key_env,
+        } => {
+            discovery::list(backend, endpoint, key(api_key_env.as_deref())?).await?;
+        }
         Command::Doctor {
             backend,
             endpoint,
@@ -179,43 +289,43 @@ async fn execute(cmd: Command) -> AppResult<u8> {
         } => {
             doctor(backend, endpoint, key(api_key_env.as_deref())?).await?;
         }
-        Command::Demo(demo) => {
+        Command::Simulate(simulation) => {
             let fixture = Fixture {
-                behavior: demo.behavior,
-                first_ms: demo.first_ms,
-                gap_ms: demo.gap_ms,
-                slots: demo.slots,
+                behavior: simulation.behavior,
+                first_ms: simulation.first_ms,
+                gap_ms: simulation.gap_ms,
+                slots: simulation.slots,
             };
             let validate = Scenario {
-                backend: demo.backend,
-                endpoint: format!("http://127.0.0.1{}", demo.backend.path()),
-                model: "pulse-demo".into(),
-                requests: demo.requests,
-                concurrency: demo.concurrency,
-                warmup: demo.warmup,
-                max_tokens: demo.max_tokens,
+                backend: simulation.backend,
+                endpoint: format!("http://127.0.0.1{}", simulation.backend.path()),
+                model: "pulse-demo".into(), // Preserve the fixture model ID in saved results.
+                requests: simulation.requests,
+                concurrency: simulation.concurrency,
+                warmup: simulation.warmup,
+                max_tokens: simulation.max_tokens,
                 temperature: 0.0,
                 seed: Some(42),
-                timeout_ms: demo.timeout_ms,
+                timeout_ms: simulation.timeout_ms,
                 include_usage: true,
             };
             validate.validate()?;
-            if demo.max_tokens > 24 {
+            if simulation.max_tokens > 24 {
                 return Err("fixture max-tokens cannot exceed 24".into());
             }
             let server = Mock::start(fixture).await?;
             let s = Scenario {
-                endpoint: format!("http://{}{}", server.addr, demo.backend.path()),
+                endpoint: format!("http://{}{}", server.addr, simulation.backend.path()),
                 ..validate
             };
             let info = FixtureInfo {
-                behavior: format!("{:?}", demo.behavior).to_lowercase(),
-                first_ms: demo.first_ms,
-                gap_ms: demo.gap_ms,
-                slots: demo.slots,
+                behavior: format!("{:?}", simulation.behavior).to_lowercase(),
+                first_ms: simulation.first_ms,
+                gap_ms: simulation.gap_ms,
+                slots: simulation.slots,
             };
             let work = Workload::new(vec![DEFAULT_PROMPT.to_owned()])?;
-            return run_one(s, work, None, Some(info), demo.out).await;
+            return run_one(s, work, None, Some(info), simulation.out).await;
         }
         Command::Bench { scenario, out } => {
             return run_one(
@@ -563,6 +673,7 @@ async fn run_one(
         engine.run(stop, watch::channel(Live::default()).0).await?
     };
     println!("{}", report::summary(&run));
+    discovery::explain_benchmark_failure(&run);
     if let Some(o) = &run.open_loop {
         println!(
             "Open-loop: {:.2}/s configured • {} offered • {} rejected • {} queued then abandoned",
@@ -625,50 +736,8 @@ async fn doctor(
     );
     println!("Built-in transports: SSE (OpenAI-compatible), NDJSON (Ollama native)");
     let Some(b) = backend else {
-        println!("No backend probe requested. Try: pulse demo --tui");
+        println!("No backend probed. Try: pulse models");
         return Ok(());
     };
-    let default = if b == Backend::Openai {
-        "http://127.0.0.1:8080/v1/models"
-    } else {
-        "http://127.0.0.1:11434/api/tags"
-    };
-    let plan = Scenario {
-        backend: b,
-        endpoint: endpoint.unwrap_or_else(|| default.into()),
-        model: "doctor".into(),
-        requests: 1,
-        concurrency: 1,
-        warmup: 0,
-        max_tokens: 1,
-        temperature: 0.0,
-        seed: None,
-        timeout_ms: 4000,
-        include_usage: false,
-    };
-    let url = plan.validate()?;
-    // Reuse the adapter's credential and endpoint validation before attaching a bearer token.
-    let _ = pulse::adapter::Adapter::new(&plan, key.as_deref())?;
-    let client = reqwest::Client::builder()
-        .no_proxy()
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(Duration::from_secs(4))
-        .build()
-        .map_err(|_| "could not initialize HTTP client")?;
-    let mut request = client.get(url);
-    if let Some(key) = key {
-        request = request.bearer_auth(key);
-    }
-    let res = request
-        .send()
-        .await
-        .map_err(|_| "backend probe failed (network or timeout)")?;
-    println!(
-        "Model-list endpoint returned HTTP {} (GET only; inference not tested)",
-        res.status().as_u16()
-    );
-    if !res.status().is_success() {
-        return Err("backend model-list probe unsuccessful".into());
-    }
-    Ok(())
+    discovery::probe(b, endpoint, key).await
 }

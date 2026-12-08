@@ -1026,7 +1026,7 @@ fn help(frame: &mut Frame, area: Rect) {
             "q / Esc      Exit; an active run is cancelled first\n\n",
             "First content is an HTTP arrival measurement, not true TTFT.\n",
             "The sparkline shows cumulative successful requests per second.\n",
-            "A demo is a synthetic fixture; it is not model performance."
+            "A simulation uses a synthetic fixture; it is not model performance."
         ))
         .block(section("Keys and measurement notes"))
         .wrap(Wrap { trim: false }),

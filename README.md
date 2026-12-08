@@ -4,93 +4,130 @@
 
 **Measure performance. Discover capacity. Prevent regressions.**
 
-Pulse is a native Rust load generator and terminal profiler for streaming LLM inference. Find the fastest operating point that still meets your latency budget; use the same tool to detect a regression before deploying a change.
+Pulse is a native Rust CLI that benchmarks streaming LLM inference. It connects to a running Ollama or OpenAI-compatible server; it does not run models itself.
 
-![Real offline capacity viewer for a measured Gemma 3 4B CPU pilot](docs/media/pulse-capacity.webp)
+Use it to answer three questions: How long do responses take? How much traffic can this server handle within my latency budget? Did a change make performance worse?
+
+![Pulse's terminal capacity viewer showing measured throughput, latency and SLO evidence](docs/media/pulse-capacity.webp)
+
+## Install
+
+Download the package for your OS from [Pulse 1.3.0-rc.1](https://github.com/ajmedinaf/Pulse/releases/tag/v1.3.0-rc.1). Compare the ZIP's SHA-256 with the release's `SHA256SUMS.txt` before extracting. The Linux x86-64 build targets GNU/Linux and is tested on the Ubuntu CI runner; build from source on other distributions if the binary is incompatible.
+
+**Windows x86-64**, in PowerShell:
+
+```powershell
+Get-FileHash .\Pulse-1.3.0-rc.1-windows-x86_64.zip -Algorithm SHA256
+Expand-Archive .\Pulse-1.3.0-rc.1-windows-x86_64.zip -DestinationPath pulse-windows
+cd pulse-windows
+.\pulse.exe --version
+```
+
+**Linux x86-64**:
+
+```sh
+sha256sum Pulse-1.3.0-rc.1-linux-x86_64.zip
+unzip Pulse-1.3.0-rc.1-linux-x86_64.zip -d pulse-linux
+cd pulse-linux
+chmod +x pulse
+./pulse --version
+```
+
+**From source**, with a stable Rust toolchain, Git and a native linker:
+
+```sh
+git clone --branch v1.3.0-rc.1 https://github.com/ajmedinaf/Pulse.git
+cd Pulse
+cargo install --locked --path .
+pulse --version
+```
+
+Add the extracted executable's directory to `PATH` to use `pulse` from anywhere. Otherwise, use `.\pulse.exe` on Windows or `./pulse` on Linux in the examples below.
 
 ## Quickstart
 
-Download a Windows x86_64 or Linux x86_64 archive from the [release page](https://github.com/ajmedinaf/Pulse/releases/tag/v1.2.1-rc.1) and verify it against the release checksum manifest before extracting. Use the musl package on Linux if you need a standalone executable without a glibc dependency. No Rust toolchain is required to run the prebuilt packages.
-
-Windows (PowerShell, from the extracted directory):
-
-```powershell
-.\pulse.exe --version
-.\pulse.exe demo --tui
-```
-
-Linux (from the extracted directory):
+With Pulse installed, Ollama running locally, and `gemma3:4b` already installed:
 
 ```sh
-chmod +x ./pulse
-./pulse --version
-./pulse demo --tui
+pulse gemma3:4b
+pulse gemma3:4b --tui
 ```
 
-From a local source checkout with stable Rust, or with the binary on PATH for the `pulse` commands:
+Run `pulse models` to see which model IDs Ollama reports. The shorthand targets `http://127.0.0.1:11434/api/chat`; it does not download the model, launch a server, or fall back to a hosted API. If Ollama is not running, start it first. If you have a different model installed, substitute its identifier.
+
+No inference server? Try the controlled synthetic workload:
 
 ```sh
-cargo install --locked --path .
-pulse demo --tui
-pulse demo --output demo.json
-pulse validate demo.json
-pulse report demo.json --format html --output demo.html
-pulse study --config examples/capacity-demo.toml --dir fixture-study --tui
+pulse simulate --tui
 ```
 
-The demo uses a **synthetic loopback fixture**. No model, network access or credentials are needed after installation. Use Tab or the arrow keys to change views, `x` to cancel and `q` to leave.
+This uses an in-process loopback fixture. Its results are labeled synthetic rather than model performance. In the TUI, use Tab or the arrow keys to switch views, `x` to cancel and `q` to leave.
 
-## What you can measure
+## What Pulse measures
 
-| Need | Entry point |
-|---|---|
-| Benchmark an endpoint | `bench` for closed loop, or add `--arrival-rate` for scheduled open-loop traffic with a bounded queue |
-| Find an operating point | `capacity` measures throughput, SLO compliance and goodput by concurrency |
-| Gate regressions | `compare --fail-on-regression`: exit 0 pass, 3 regression, 4 inconclusive |
-| Validate experimental evidence | `pulse validate run.json` distinguishes measurement integrity, evidence sufficiency and recommendation eligibility. |
-| Reproduce and inspect | `study` reads versioned TOML; `report` renders portable evidence; `view-capacity` reopens a saved study |
+- **Benchmark:** collect end-to-end latency, first HTTP content, successful requests per second, and token usage where the backend provides it.
+- **Shape the load:** keep a fixed number of requests in flight (closed loop) or schedule arrivals independently with a bounded queue (open loop).
+- **Discover capacity:** test several concurrency levels against service-level objectives (SLOs). Goodput counts only successful requests meeting the configured latency limits.
+- **Check the evidence:** verify request accounting and actual client overlap before relying on recommendations; compare like-for-like runs to gate regressions in CI.
+- **Inspect and share:** use the native terminal dashboard or export portable JSON, CSV, Markdown, and standalone HTML.
 
-## Corrected paired CPU/GPU pilot
-
-Gemma 3 4B Q4_K_M on a Ryzen 7 7800X3D and Radeon RX 9070 XT. At the short workload's observed concurrency **8** (verified from request intervals; 32 requests per condition across two blocks):
-
-| Condition | Successful req/s | Goodput req/s | Within latency SLO |
-|---|---:|---:|---:|
-| CPU | 1.27 | **0.32** | 8/32 |
-| RX 9070 XT | 7.96 | **7.96** | 32/32 |
-
-The limits were 2,400 ms to first content and 4,500 ms to completion, with a 1% run error cap. At c4 the corresponding goodput was 1.36 vs 7.69 req/s. For the long workload on GPU, c4 delivered 5.09 compliant req/s versus 4.46 at c8. These are descriptive results in one paired study, not a hardware-wide speedup or a sustained saturation limit.
-
-Pulse distinguishes the configured level from observed client overlap. In the previous under-sized pilot, nominal long-workload c4 and c8 both peaked at 3; that recommendation was withdrawn, not retroactively estimated. See the [experiment audit, full results and reproduction](docs/compute-validation.md) and [validity rules](docs/experimental-validity.md).
-
+## Usage
 
 ```sh
-pulse capacity --backend ollama --model gemma3:4b --levels 1,2,4,8 --repeat 2 --requests 8 --max-end-to-end-ms 4500 --max-first-content-ms 2400 --max-error-rate 0.01 --dir study
-pulse compare baseline.json candidate.json --fail-on-regression --same-environment
-pulse report run.json --format html --output run.html
+# Save a benchmark, then vary load or input
+pulse gemma3:4b --output baseline.json
+pulse gemma3:4b -n 100 -c 8 --prompt "Explain how caching changes latency."
+pulse gemma3:4b --dataset examples/prompts.jsonl -n 24 -c 4
+
+# Test capacity at two concurrency levels against a latency ceiling
+pulse capacity --backend ollama --model gemma3:4b --levels 1,2 --requests 8 --repeat 2 --max-end-to-end-ms 4500 --dir study
+
+# Save another run under the same conditions, compare, then inspect and export
+pulse gemma3:4b --output candidate.json
+pulse compare baseline.json candidate.json
+pulse validate baseline.json
+pulse report baseline.json --format html --output baseline.html
 ```
 
-## Pulse’s own overhead
+The dataset example uses the JSONL file in the source checkout. Existing output files are not overwritten. Use `pulse --help` for operations and `pulse MODEL --help` for benchmark options. Scripts can continue using `pulse bench --backend ollama --model gemma3:4b`.
 
-The [self-benchmark](docs/performance.md) documents a paired CLI/TUI comparison, process CPU and memory measurements and a bounded soak. Its fixture runs in the same process, so results are for **client plus fixture**, not an isolated load-generator ceiling.
+## Supported backends
+
+| Backend | Status | Notes |
+|---|---|---|
+| Ollama native | Verified | NDJSON from `/api/chat`; `pulse models` queries `/api/tags`. |
+| llama.cpp Chat Completions | Verified | Local SSE streaming, tested with a real model on Linux. |
+| Other OpenAI-compatible servers | Protocol compatibility only | Require streaming text and the SSE `[DONE]` marker. Use an explicit endpoint; not every server supports usage events. |
+
+```sh
+pulse local-model --backend openai --endpoint http://127.0.0.1:8080/v1/chat/completions
+```
+
+Set `--include-usage false` if the server doesn't accept usage events. Only benchmark servers you are authorized to load. A GGUF path is not a server: load the weights in a runtime and use the served model ID. See the [user guide](docs/user-guide.md) for credentials and troubleshooting.
 
 ## Architecture
 
-![Independent arrivals and bounded workers deliver timestamped observations to native TUI and reports](docs/media/architecture.svg)
+![Arrivals and request workers feed protocol adapters, metrics, and the dashboard and reports](docs/media/architecture.svg)
 
-Tokio drives bounded request workers. Backend adapters frame OpenAI-compatible SSE and Ollama NDJSON independently. Run-level analysis and persistent JSON are separate from the Ratatui consumer. The optional reports are standalone HTML, not another application.
+Tokio runs bounded workers; backend adapters turn SSE or NDJSON into observations. The analysis engine builds versioned results that the Ratatui dashboard and standalone reports consume. See [Architecture](docs/architecture.md).
 
-## Installation and compatibility
+## Example benchmark
 
-Use a verified Windows or Linux x86_64 binary from the [release page](https://github.com/ajmedinaf/Pulse/releases/tag/v1.2.1-rc.1), or run `cargo install --locked --path .`. The latter builds from this checkout; `cargo install pulse` does **not** install this project. The Cargo name is already associated with [an unrelated library](https://docs.rs/pulse/latest/pulse/); the local Cargo package is pulse-inference, the executable remains pulse, and registry publishing is disabled.
+The [paired CPU/GPU study](docs/compute-validation.md) ran Gemma 3 4B Q4_K_M under fixed Ollama workloads. The short case shows the difference between response rate and compliant response rate; on the long GPU workload, raising concurrency from 4 to 8 reduced goodput from 5.09 to 4.46 req/s.
 
-| Supported protocol | Notes |
-|---|---|
-| OpenAI-compatible chat completions | SSE with terminal marker; output tokens/s requires complete usage coverage |
-| Ollama chat | NDJSON with a terminal record and optional backend timings |
+| Short workload, observed concurrency 8 | Successful req/s | Goodput req/s | Met both latency ceilings |
+|---|---:|---:|---:|
+| CPU | 1.27 | 0.32 | 8/32 |
+| GPU | 7.96 | 7.96 | 32/32 |
 
-macOS native validation is pending. No remote service is required. See [operations](docs/operations.md), [metrics](docs/metrics.md), [reproducibility](docs/reproducibility.md), and [limitations](docs/benchmark-methodology.md). Content events do not establish true TTFT or inter-token timing. Small repeat counts produce descriptive results, not statistically supported differences.
+Maximizing throughput is not the same objective as maximizing goodput. The study used 2,400 ms to first HTTP content and 4,500 ms to completion, with a 1% run error cap. These descriptive results cover one setup and two paired blocks, not a hardware-wide speedup or a sustained saturation limit. First HTTP content is not necessarily the first model token.
+
+## Documentation
+
+[CLI reference](docs/cli.md) · [User guide](docs/user-guide.md) · [Metrics](docs/metrics.md) · [Architecture](docs/architecture.md)
+
+[Benchmark methodology](docs/benchmark-methodology.md) · [Experimental validity](docs/experimental-validity.md) · [Reproducibility](docs/reproducibility.md) · [Performance](docs/performance.md) · [Case studies](docs/case-study.md)
 
 ## License
 
-[MIT](LICENSE).
+[MIT](LICENSE). See [third-party notices](THIRD-PARTY-NOTICES.txt).

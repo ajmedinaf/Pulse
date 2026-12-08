@@ -1,6 +1,6 @@
 [package]
 name = "pulse-inference"
-version = "1.2.1-rc.1"
+version = "1.3.0-rc.1"
 edition = "2024"
 license = "MIT"
 description = "Native load generator, capacity profiler, and regression gate for LLM inference servers"
