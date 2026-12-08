@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="390" viewBox="0 0 1000 390" role="img" aria-labelledby="t d">
+<title id="t">Pulse benchmark flow</title><desc id="d">A closed-loop dispatcher or independent open-loop clock feeds bounded workers; backend observations are aggregated for the TUI and reports.</desc>
+<rect width="1000" height="390" rx="14" fill="#0e151d"/><defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0l8 3-8 3z" fill="#83d7f0"/></marker></defs>
+<g fill="none" stroke="#83d7f0" stroke-width="2" marker-end="url(#a)"><path d="M245 100h47v64h54"/><path d="M245 216h47v-41h54"/><path d="M566 166h86"/><path d="M817 204v79H575"/><path d="M347 283h-87"/></g>
+<g fill="#17222e" stroke="#364c60"><rect x="35" y="64" width="210" height="73" rx="8"/><rect x="35" y="181" width="210" height="73" rx="8"/><rect x="349" y="132" width="217" height="72" rx="8"/><rect x="655" y="132" width="310" height="72" rx="8"/><rect x="349" y="248" width="224" height="72" rx="8"/><rect x="36" y="266" width="219" height="64" rx="8"/></g>
+<g font-family="ui-monospace,Consolas,monospace" font-size="18" fill="#edf5fb">
+<text x="52" y="95">Closed loop</text><text x="52" y="119" font-size="13" fill="#a9bfd2">Refill completed slots</text>
+<text x="52" y="211">Open loop</text><text x="52" y="235" font-size="13" fill="#a9bfd2">Clock / queue / reject</text>
+<text x="368" y="163">Bounded workers</text><text x="368" y="187" font-size="13" fill="#a9bfd2">Timeouts and cancellation</text>
+<text x="674" y="163">Backend adapters</text><text x="674" y="187" font-size="13" fill="#a9bfd2">OpenAI SSE / Ollama NDJSON</text>
+<text x="368" y="279">Measurements</text><text x="368" y="303" font-size="13" fill="#a9bfd2">Events, usage, outcomes</text>
+<text x="52" y="296">Product surfaces</text><text x="52" y="319" font-size="13" fill="#a9bfd2">TUI, reports, capacity gate</text>
+</g></svg>

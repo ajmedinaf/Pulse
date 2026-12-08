@@ -1,0 +1,40 @@
+name: Distribution binaries
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  binaries:
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-latest, artifact: linux-x86_64, file: pulse }
+          - { os: windows-latest, artifact: windows-x86_64, file: pulse.exe }
+          - { os: macos-latest, artifact: macos-arm64, file: pulse }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable build --release --locked
+        env:
+          CARGO_TARGET_DIR: target
+      - name: Assemble and hash package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist | Out-Null
+          Copy-Item LICENSE,THIRD-PARTY-NOTICES.txt,README.md,CHANGELOG.md dist
+          Copy-Item 'target/release/${{ matrix.file }}' dist
+          $exe = Join-Path (Resolve-Path dist).Path '${{ matrix.file }}'
+          & $exe --version
+          (Get-ChildItem dist -File | Sort-Object Name | ForEach-Object {
+            $hash=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)"
+          }) | Set-Content -LiteralPath dist/SHA256SUMS -Encoding utf8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pulse-${{ matrix.artifact }}
+          path: dist/
+          if-no-files-found: error

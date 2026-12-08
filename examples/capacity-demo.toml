@@ -1,0 +1,26 @@
+schema = 1
+
+[backend]
+kind = "openai"
+model = "pulse-demo"
+
+[workload]
+requests = 12
+warmup = 1
+max_tokens = 8
+temperature = 0.0
+seed = 42
+timeout_ms = 5000
+prompt = "Explain how caching changes latency in a distributed system."
+
+[study]
+demo = true
+levels = [1, 2, 4, 8]
+repeat = 2
+budget = 120
+seconds = 60
+
+[slo]
+max_end_to_end_ms = 550
+max_first_content_ms = 300
+max_error_rate = 0.01

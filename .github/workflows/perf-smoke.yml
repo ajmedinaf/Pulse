@@ -1,0 +1,22 @@
+name: Regression gate example
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate pass, regression, and inconclusive results on loopback
+        env:
+          PULSE_GATE_EVIDENCE: ${{ runner.temp }}/pulse-gate
+        run: cargo test --locked --test regression_e2e -- --nocapture
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthetic-regression-evidence
+          path: ${{ runner.temp }}/pulse-gate

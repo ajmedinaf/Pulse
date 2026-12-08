@@ -1,0 +1,3 @@
+{"prompt":"Explain why an HTTP client should reuse connections in two sentences."}
+{"prompt":"Give a concrete example of batching independent requests and one disadvantage."}
+{"prompt":"Explain the difference between average latency and a percentile to a non-technical reader."}

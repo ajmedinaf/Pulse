@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="292" viewBox="0 0 1200 292" role="img" aria-labelledby="t d">
+<title id="t">Pulse — LLM Inference Performance Engine</title><desc id="d">Measure performance, discover capacity, prevent regressions.</desc>
+<rect width="1200" height="292" rx="20" fill="#0c131d"/>
+<rect x="1" y="1" width="1198" height="290" rx="19" fill="none" stroke="#304958"/>
+<path d="M56 110H85l14-42 24 83 19-41h37" fill="none" stroke="#83d7f0" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="54" y="208" fill="#e1eaf4" font-family="ui-monospace,Consolas,monospace" font-size="54" font-weight="700" letter-spacing="9">PULSE</text>
+<path d="M275 52v189" stroke="#304958"/>
+<text x="326" y="111" fill="#83d7f0" font-family="ui-monospace,Consolas,monospace" font-size="18" letter-spacing="2">NATIVE RUST TOOLKIT</text>
+<text x="326" y="159" fill="#e1eaf4" font-family="system-ui,sans-serif" font-size="36" font-weight="700">LLM Inference Performance Engine</text>
+<text x="326" y="205" fill="#a9bfd2" font-family="system-ui,sans-serif" font-size="23">Measure performance. Discover capacity. Prevent regressions.</text>
+</svg>
