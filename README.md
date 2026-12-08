@@ -1,141 +1,172 @@
-![Pulse - LLM Inference Performance Engine](docs/media/pulse-banner.svg)
+![Pulse: LLM Inference Performance Engine](docs/media/pulse-banner.svg)
 
 # Pulse — LLM Inference Performance Engine
 
-**Measure performance. Discover capacity. Prevent regressions.**
+**Find the load your LLM can serve before latency breaks your SLO.**
 
-Pulse is a native Rust CLI for benchmarking LLM inference. Benchmark any model served by a supported Ollama or OpenAI-compatible streaming endpoint. Pulse sends requests to the server; it does not load or run models itself.
+[![CI](https://github.com/ajmedinaf/Pulse/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ajmedinaf/Pulse/actions/workflows/ci.yml)
+[![Rust](https://img.shields.io/badge/Rust-native-000000?logo=rust)](Cargo.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Latest release](https://img.shields.io/badge/latest_release-v1.3.0--rc.1-blue)][release]
 
-Use it to answer three questions: How long do responses take? How much traffic can this server handle within my latency budget? Did a change make performance worse?
+Pulse is a native Rust CLI that benchmarks streaming LLM inference against Ollama and OpenAI-compatible servers. It helps developers and infrastructure teams measure latency, find capacity under a service-level objective (SLO), and catch regressions before release.
+
+## Product Demo
 
 https://github.com/user-attachments/assets/cccc2e9f-d8bf-4afc-b9fe-d4e5ab493836
 
-## Install
+![Pulse capacity TUI showing tested concurrency levels, goodput, and SLO verdicts](docs/media/pulse-capacity.webp)
 
-Download the package for your OS from [Pulse 1.3.0-rc.1](https://github.com/ajmedinaf/Pulse/releases/tag/v1.3.0-rc.1). Compare the ZIP's SHA-256 with the release's `SHA256SUMS.txt` before extracting. The Linux x86-64 build targets GNU/Linux and is tested on the Ubuntu CI runner; build from source on other distributions if the binary is incompatible.
+*Capacity view from the [CPU pilot](docs/case-study.md), separate from the paired CPU/GPU study below.*
 
-**Windows x86-64**, in PowerShell:
+## Why Pulse?
 
-```powershell
-Get-FileHash .\Pulse-1.3.0-rc.1-windows-x86_64.zip -Algorithm SHA256
-Expand-Archive .\Pulse-1.3.0-rc.1-windows-x86_64.zip -DestinationPath pulse-windows
-cd pulse-windows
-.\pulse.exe --version
-```
-
-**Linux x86-64**:
-
-```sh
-sha256sum Pulse-1.3.0-rc.1-linux-x86_64.zip
-unzip Pulse-1.3.0-rc.1-linux-x86_64.zip -d pulse-linux
-cd pulse-linux
-chmod +x pulse
-./pulse --version
-```
-
-**From source**, with a stable Rust toolchain, Git and a native linker:
-
-```sh
-git clone --branch v1.3.0-rc.1 https://github.com/ajmedinaf/Pulse.git
-cd Pulse
-cargo install --locked --path .
-pulse --version
-```
-
-Add the extracted executable's directory to `PATH` to use `pulse` from anywhere. Otherwise, use `.\pulse.exe` on Windows or `./pulse` on Linux in the examples below.
+- **Catch slow responses.** Measure end-to-end latency and time to first streamed content, a client-side signal distinct from model TTFT.
+- **Find useful capacity.** Compare throughput with goodput: successful requests per second that also meet the latency limits.
+- **Model different traffic patterns.** Hold concurrency steady with closed-loop load, or schedule independent arrivals with a bounded queue in open-loop mode.
+- **Gate regressions in CI.** Compare saved baselines and fail a build when a comparable candidate breaches configured thresholds.
+- **See and share results.** Inspect live runs in the native TUI and export standalone HTML, Markdown, CSV, or JSON.
 
 ## Quickstart
 
-With Pulse installed and Ollama running locally, list the model IDs available on your server:
-
-```sh
-pulse models
-```
-
-Replace `MODEL_ID` in the examples with the exact ID returned by your server. Pulse does not require a particular model or model family.
-
-```sh
-pulse MODEL_ID
-pulse MODEL_ID --tui
-```
-
-The shorthand uses the local Ollama endpoint at `http://127.0.0.1:11434/api/chat`. It does not download a model, start a server, or fall back to a hosted API. For another server, see [Supported backends](#supported-backends).
-
-No inference server? Try the controlled synthetic workload:
+**Try it in 10 seconds (no LLM server required).** Once Pulse is installed, open the TUI with the built-in synthetic workload:
 
 ```sh
 pulse simulate --tui
 ```
 
-This uses an in-process loopback fixture. Its results are labeled synthetic rather than model performance. In the TUI, use Tab or the arrow keys to switch views, `x` to cancel and `q` to leave.
-
-## What Pulse measures
-
-- **Benchmark:** collect end-to-end latency, first HTTP content, successful requests per second, and token usage where the backend provides it.
-- **Shape the load:** keep a fixed number of requests in flight (closed loop) or schedule arrivals independently with a bounded queue (open loop).
-- **Discover capacity:** test several concurrency levels against service-level objectives (SLOs). Goodput counts only successful requests meeting the configured latency limits.
-- **Check the evidence:** verify request accounting and actual client overlap before relying on recommendations; compare like-for-like runs to gate regressions in CI.
-- **Inspect and share:** use the native terminal dashboard or export portable JSON, CSV, Markdown, and standalone HTML.
-
-## Usage
+**Benchmark a real model with Ollama.** With Ollama running, list its models, then replace `MODEL_ID` with the exact ID returned by your server:
 
 ```sh
-# Save a benchmark, then vary load or input
-pulse MODEL_ID --output baseline.json
-pulse MODEL_ID -n 100 -c 8 --prompt "Explain how caching changes latency."
-pulse MODEL_ID --dataset examples/prompts.jsonl -n 24 -c 4
-
-# Test capacity at two concurrency levels against a latency ceiling
-pulse capacity --backend ollama --model MODEL_ID --levels 1,2 --requests 8 --repeat 2 --max-end-to-end-ms 4500 --dir study
-
-# Save another run under the same conditions, compare, then inspect and export
-pulse MODEL_ID --output candidate.json
-pulse compare baseline.json candidate.json
-pulse validate baseline.json
-pulse report baseline.json --format html --output baseline.html
+pulse models
+pulse MODEL_ID --tui
 ```
 
-The dataset example uses the JSONL file in the source checkout. Existing output files are not overwritten. Use `pulse --help` for operations and `pulse MODEL --help` for benchmark options. Scripts can continue using `pulse bench --backend ollama --model MODEL_ID`.
+## Install
 
-## Supported backends
+Download the [current release candidate][release] and extract the ZIP for your platform.
 
-| Backend | Status | Notes |
-|---|---|---|
-| Ollama native | Verified | NDJSON from `/api/chat`; `pulse models` queries `/api/tags`. |
-| llama.cpp Chat Completions | Verified | Local SSE streaming, tested with a real model on Linux. |
-| Other OpenAI-compatible servers | Protocol compatibility only | Require streaming text and the SSE `[DONE]` marker. Use an explicit endpoint; not every server supports usage events. |
+| Platform | From the extracted directory |
+| --- | --- |
+| Windows x86-64 | In PowerShell, run `.\pulse.exe --version`. |
+| Linux x86-64 (GNU) | Run `chmod +x ./pulse`, then `./pulse --version`. |
 
-For an OpenAI-compatible server, use the model ID it serves and its streaming Chat Completions URL:
+Add that directory to `PATH` to use `pulse` as shown below. See the [install and connection guide](docs/user-guide.md#install-and-connect) for platform and server setup.
+
+<details>
+<summary>Verify the download</summary>
+
+Download `SHA256SUMS.txt` from the same release. Compare the hash of your ZIP with the corresponding entry before extracting it. Replace `ARCHIVE.zip` with the downloaded filename.
+
+- Windows (PowerShell): `Get-FileHash .\ARCHIVE.zip -Algorithm SHA256`
+- Linux: `sha256sum ARCHIVE.zip`
+
+</details>
+
+<details>
+<summary>Build from source</summary>
+
+With stable Rust, Git, and a native linker:
+
+```sh
+git clone https://github.com/ajmedinaf/Pulse.git
+cd Pulse
+cargo install --locked --path .
+pulse --version
+```
+
+To build an exact release, check out its tag before running `cargo install`.
+
+</details>
+
+## Usage & CI Workflow
+
+### 1. Benchmark and save a baseline
+
+```sh
+pulse MODEL_ID -n 100 -c 4 --output baseline.json
+```
+
+### 2. Compare capacity under a latency objective
+
+Test several concurrency levels, then validate the saved study. Replace the example latency ceiling with your own.
+
+```sh
+pulse capacity --backend ollama --model MODEL_ID --levels 1,2,4,8 --requests 24 --repeat 2 --max-end-to-end-ms 4500 --dir study
+pulse validate study/capacity.json
+```
+
+### 3. Gate a candidate in CI and export a report
+
+Rerun the same workload after your change. Use `--same-environment` only when the benchmark conditions are equivalent. The gate exits **3** for a regression and **4** when the comparison is inconclusive.
+
+```sh
+pulse MODEL_ID -n 100 -c 4 --output candidate.json
+pulse report candidate.json --format html --output candidate.html
+pulse compare baseline.json candidate.json --fail-on-regression --same-environment
+```
+
+**What `pulse compare` prints.** Excerpt from two runs of the built-in synthetic fixture, not model performance:
+
+```text
+SYNTHETIC FIXTURE  |  A: Openai/pulse-demo c2  →  B: Openai/pulse-demo c2
+Metric                                  A            B         Δ %
+Latency p95 (ms)                   478.99       488.98        2.09
+First content p95 (ms)              91.85        91.39       -0.50
+Content event gap p95 (ms)          45.05        45.31        0.57
+Successful req/s                     4.32         4.31       -0.26
+Successful output tokens/s          51.88        51.74       -0.26
+Error rate (%)                       0.00         0.00         n/a
+Note: Descriptive comparison only; no statistical significance claimed.
+Evidence A: measurement PASS, adequacy WARNING.
+Load A: configured 2, observed client peak 2.
+```
+
+See the [regression gate example](.github/workflows/perf-smoke.yml) and [CLI reference](docs/cli.md) for automation and exit codes.
+
+## Supported Backends
+
+| Backend | Status | Streaming protocol |
+| --- | --- | --- |
+| Ollama | Verified | NDJSON from `/api/chat` |
+| llama.cpp | Verified | SSE from `/v1/chat/completions` |
+| Other OpenAI-compatible endpoints | Protocol compatibility | Chat Completions SSE with a `[DONE]` marker |
+
+For an OpenAI-compatible server, pass its model ID and full chat endpoint:
 
 ```sh
 pulse MODEL_ID --backend openai --endpoint http://127.0.0.1:8080/v1/chat/completions
 ```
 
-Set `--include-usage false` if the server doesn't accept usage events. Only benchmark servers you are authorized to load. A GGUF path is not a server: load the weights in a runtime and use the served model ID. See the [user guide](docs/user-guide.md) for credentials and troubleshooting.
+## Real-World Example
 
-## Architecture
+[Paired CPU/GPU study](docs/compute-validation.md) · Gemma 3 4B Q4_K_M · short prompts · 8 concurrent clients. Latency ceilings: 2.4 s to first HTTP content and 4.5 s to completion.
 
-![Arrivals and request workers feed protocol adapters, metrics, and the dashboard and reports](docs/media/architecture.svg)
-
-Tokio runs bounded workers; backend adapters turn SSE or NDJSON into observations. The analysis engine builds versioned results that the Ratatui dashboard and standalone reports consume. See [Architecture](docs/architecture.md).
-
-## Example benchmark
-
-The [paired CPU/GPU study](docs/compute-validation.md) used Gemma 3 4B Q4_K_M as one test model under fixed Ollama workloads. The short case shows the difference between response rate and compliant response rate; on the long GPU workload, raising concurrency from 4 to 8 reduced goodput from 5.09 to 4.46 req/s.
-
-| Short workload, observed concurrency 8 | Successful req/s | Goodput req/s | Met both latency ceilings |
-|---|---:|---:|---:|
+| Device | Throughput (req/s) | Goodput (req/s) | Met both latency limits |
+| --- | ---: | ---: | ---: |
 | CPU | 1.27 | 0.32 | 8/32 |
 | GPU | 7.96 | 7.96 | 32/32 |
 
-Maximizing throughput is not the same objective as maximizing goodput. The study used 2,400 ms to first HTTP content and 4,500 ms to completion, with a 1% run error cap. These descriptive results cover one setup and two paired blocks, not a hardware-wide speedup or a sustained saturation limit. First HTTP content is not necessarily the first model token.
+Throughput counts all successful responses; goodput shows how many per second were fast enough to use.
+
+## Engineering Highlights & Architecture
+
+![Pulse architecture: arrivals and bounded request workers feed protocol adapters, metrics, and the dashboard and reports](docs/media/architecture.svg)
+
+- **Native Rust, reusable engine.** One Cargo package separates the measurement library from the CLI and terminal presentation.
+- **Bounded concurrency in Tokio.** The scheduler separates arrivals from worker dispatch, records queue-full rejections, and drains in-flight work on cancellation.
+- **Incremental streaming adapters.** SSE and NDJSON framing handles arbitrary HTTP chunk boundaries and checks stream completion.
+- **Decoupled Ratatui dashboard.** The renderer reads snapshots via a Tokio watch channel, without backpressuring request workers.
+- **Versioned evidence and conservative validation.** Saved runs preserve request observations; validation separates measurement integrity, sample adequacy, and whether the tested points support a recommendation.
 
 ## Documentation
 
-[CLI reference](docs/cli.md) · [User guide](docs/user-guide.md) · [Metrics](docs/metrics.md) · [Architecture](docs/architecture.md)
-
-[Benchmark methodology](docs/benchmark-methodology.md) · [Experimental validity](docs/experimental-validity.md) · [Reproducibility](docs/reproducibility.md) · [Performance](docs/performance.md) · [Case studies](docs/case-study.md)
+- **Use Pulse:** [User guide](docs/user-guide.md) · [CLI reference](docs/cli.md) · [Examples](docs/examples.md)
+- **Understand the results:** [Metrics](docs/metrics.md) · [Benchmark methodology](docs/benchmark-methodology.md) · [Experimental validity](docs/experimental-validity.md)
+- **Inspect the system:** [Architecture](docs/architecture.md) · [Performance](docs/performance.md) · [Reproducibility](docs/reproducibility.md)
 
 ## License
 
-[MIT](LICENSE). See [third-party notices](THIRD-PARTY-NOTICES.txt).
+[MIT](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
+
+[release]: https://github.com/ajmedinaf/Pulse/releases/tag/v1.3.0-rc.1

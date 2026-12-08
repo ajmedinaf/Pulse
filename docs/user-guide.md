@@ -2,7 +2,11 @@
 
 ## Install and connect
 
-Follow [Install](../README.md#install) and verify `pulse --version`. Pulse is a client. Start your inference server separately and make a model available there. For local Ollama, `pulse models` lists installed IDs and the byte sizes reported by Ollama. On a headless setup, start Ollama with `ollama serve` if no process is already listening, and verify with `ollama list`. Install missing weights explicitly in Ollama, if desired; Pulse never pulls them.
+Follow [Install](../README.md#install) and verify `pulse --version`.
+
+The Linux x86-64 release targets GNU/Linux and is built and tested on the GitHub Actions Ubuntu runner. If the binary is incompatible with your distribution, build from source. Windows x86-64 and Linux x86-64 are the published packages; macOS is covered by CI, but the current release does not provide a macOS installer.
+
+Pulse is a client. Start your inference server separately and make a model available there. For local Ollama, `pulse models` lists installed IDs and the byte sizes reported by Ollama. On a headless setup, start Ollama with `ollama serve` if no process is already listening, and verify with `ollama list`. Install missing weights explicitly in Ollama, if desired; Pulse never pulls them.
 
 ```sh
 pulse gemma3:4b --output first.json
