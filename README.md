@@ -13,7 +13,7 @@ Pulse is a native Rust CLI that benchmarks streaming LLM inference against Ollam
 
 ## Product Demo
 
-https://github.com/user-attachments/assets/cccc2e9f-d8bf-4afc-b9fe-d4e5ab493836
+https://github.com/user-attachments/assets/639baaf1-4aa7-4838-97c6-8b205377bd1e
 
 ![Pulse capacity TUI showing tested concurrency levels, goodput, and SLO verdicts](docs/media/pulse-capacity.webp)
 
