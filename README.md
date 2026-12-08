@@ -10,9 +10,9 @@ Use it to answer three questions: How long do responses take? How much traffic c
 
 ## Product demo
 
-Run a benchmark against local Ollama, inspect live requests, and export an HTML report. 20 seconds, no audio.
+The 30-second Pulse launch film: a live Ollama benchmark and a measured case study on why more concurrency can mean less useful throughput.
 
-https://github.com/user-attachments/assets/c94b3b0e-ce57-4750-8e51-e14c302f3b63
+https://github.com/user-attachments/assets/cccc2e9f-d8bf-4afc-b9fe-d4e5ab493836
 
 ## Install
 
