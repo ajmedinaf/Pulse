@@ -169,4 +169,4 @@ Throughput counts all successful responses; goodput shows how many per second we
 
 [MIT](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
 
-[release]: https://github.com/ajmedinaf/Pulse/releases
+[release]: https://github.com/ajmedinaf/Pulse/releases/latest

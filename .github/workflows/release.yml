@@ -1,9 +1,6 @@
 name: Stable release
 
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/release.yml']
   workflow_dispatch:
 
 permissions:
@@ -150,7 +147,7 @@ jobs:
           fi
           for platform in linux-x86_64 windows-x86_64; do
             archive="Pulse-$VERSION-$platform.zip"
-            digest="$(cat "$archive.sha256")"
+            digest="$(tr -d '\r\n' < "$archive.sha256")"
             printf '%s  %s\n' "$digest" "$archive" | sha256sum --check
             printf '%s  %s\n' "$digest" "$archive" >> SHA256SUMS.txt
           done
