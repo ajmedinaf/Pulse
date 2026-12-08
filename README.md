@@ -8,7 +8,11 @@ Pulse is a native Rust CLI that benchmarks streaming LLM inference. It connects 
 
 Use it to answer three questions: How long do responses take? How much traffic can this server handle within my latency budget? Did a change make performance worse?
 
-![Pulse's terminal capacity viewer showing measured throughput, latency and SLO evidence](docs/media/pulse-capacity.webp)
+## Product demo
+
+Run a benchmark against local Ollama, inspect live requests, and export an HTML report. 20 seconds, no audio.
+
+https://github.com/user-attachments/assets/c94b3b0e-ce57-4750-8e51-e14c302f3b63
 
 ## Install
 
