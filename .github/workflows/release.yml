@@ -1,0 +1,169 @@
+name: Stable release
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pulse-stable-release
+  cancel-in-progress: false
+
+env:
+  VERSION: '1.3.0'
+
+jobs:
+  package:
+    name: Build ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-22.04, platform: linux-x86_64, binary: pulse }
+          - { runner: windows-2022, platform: windows-x86_64, binary: pulse.exe }
+    timeout-minutes: 30
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+      - run: cargo +stable fmt --all -- --check
+      - run: cargo +stable clippy --locked --all-targets --all-features -- -D warnings
+      - run: cargo +stable test --locked --all-features
+        env:
+          PULSE_GATE_EVIDENCE: ${{ runner.temp }}/pulse-gate
+      - run: cargo +stable build --release --locked
+      - name: Assemble and hash distributable ZIP
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          BINARY: ${{ matrix.binary }}
+          PULSE_GATE_EVIDENCE: ${{ runner.temp }}/pulse-gate
+        run: |
+          set -euo pipefail
+          test "$(target/release/$BINARY --version)" = "pulse $VERSION"
+          mkdir -p stage
+          gate="$PULSE_GATE_EVIDENCE"
+          if [[ "$RUNNER_OS" == Windows ]]; then gate="$(cygpath -u "$gate")"; fi
+          cp "$gate"/{baseline,equivalent,degraded,incompatible}.json stage/
+          python - "$BINARY" "stage/Pulse-$VERSION-$PLATFORM.zip" <<'PY'
+          import hashlib
+          from pathlib import Path
+          import sys
+          import zipfile
+          binary, archive = sys.argv[1:]
+          archive = Path(archive)
+          with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as out:
+              out.write(Path("target/release") / binary, binary)
+              for path in ("LICENSE", "THIRD-PARTY-NOTICES.txt", "CHANGELOG.md", "README.md"):
+                  out.write(path)
+          Path(str(archive) + ".sha256").write_text(hashlib.sha256(archive.read_bytes()).hexdigest() + "\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.platform }}
+          path: stage/
+          if-no-files-found: error
+
+  verify:
+    name: Verify ${{ matrix.platform }} package
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, platform: linux-x86_64 }
+          - { runner: windows-2022, platform: windows-x86_64 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-${{ matrix.platform }}
+          path: stage
+      - name: Test ZIP checksum, compatibility, gate and live inference
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          archive="stage/Pulse-$VERSION-$PLATFORM.zip"
+          python scripts/verify-release.py --version "$VERSION" --archive "$archive" --checksum "$archive.sha256" --evidence stage
+      - name: Test GNU/Linux baseline without a network or language runtime
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir baseline
+          unzip -q "stage/Pulse-$VERSION-linux-x86_64.zip" -d baseline
+          chmod +x baseline/pulse
+          docker run --rm --network none -v "$PWD/baseline:/pulse:ro" -e VERSION="$VERSION" ubuntu:22.04 bash -euc '
+            test "$(/pulse/pulse --version)" = "pulse $VERSION"
+            /pulse/pulse simulate -n 4 -c 2 --output /tmp/sim.json
+            /pulse/pulse validate /tmp/sim.json
+            /pulse/pulse report /tmp/sim.json --format html --output /tmp/sim.html
+            test -s /tmp/sim.html
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-${{ matrix.platform }}
+          path: |
+            stage/*.zip
+            stage/*.sha256
+          if-no-files-found: error
+
+  publish:
+    name: Publish verified stable release
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: verified-*
+          merge-multiple: true
+          path: release
+      - name: Upload the verified bytes and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release
+          tag="v$VERSION"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "Release $tag already exists; no assets were changed."
+            exit 0
+          fi
+          for platform in linux-x86_64 windows-x86_64; do
+            archive="Pulse-$VERSION-$platform.zip"
+            digest="$(cat "$archive.sha256")"
+            printf '%s  %s\n' "$digest" "$archive" | sha256sum --check
+            printf '%s  %s\n' "$digest" "$archive" >> SHA256SUMS.txt
+          done
+          cat > notes.md <<'NOTES'
+          Pulse 1.3.0 is the first stable public release. Benchmark a served Ollama model with `pulse MODEL_ID`, discover installed models with `pulse models`, or try the local fixture with `pulse simulate --tui`.
+
+          ## Downloads
+
+          - Windows x86-64
+          - Linux x86-64 (GNU; verified on Ubuntu 22.04 and 24.04)
+
+          Check the ZIP against `SHA256SUMS.txt` before extracting. No macOS package is published. SHA-256 checksums are not code signatures.
+
+          Both uploaded ZIPs passed clean-runner tests: real CPU inference through llama.cpp, simulation, HTML export, reading the previous release's recorded run, and regression gate outcomes for pass, regression, and inconclusive. The inference smoke test checks functionality, not performance.
+          NOTES
+          gh release create "$tag" --target "$GITHUB_SHA" --draft --title "Pulse $VERSION" --notes-file notes.md ./Pulse-*.zip ./SHA256SUMS.txt
+          gh release edit "$tag" --draft=false --latest

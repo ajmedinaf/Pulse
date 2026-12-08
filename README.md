@@ -7,7 +7,7 @@
 [![CI](https://github.com/ajmedinaf/Pulse/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ajmedinaf/Pulse/actions/workflows/ci.yml)
 [![Rust](https://img.shields.io/badge/Rust-native-000000?logo=rust)](Cargo.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![Latest release](https://img.shields.io/badge/latest_release-v1.3.0--rc.1-blue)][release]
+[![Latest release](https://img.shields.io/github/v/release/ajmedinaf/Pulse?label=release)][release]
 
 Pulse is a native Rust CLI that benchmarks streaming LLM inference against Ollama and OpenAI-compatible servers. It helps developers and infrastructure teams measure latency, find capacity under a service-level objective (SLO), and catch regressions before release.
 
@@ -44,7 +44,7 @@ pulse MODEL_ID --tui
 
 ## Install
 
-Download the [current release candidate][release] and extract the ZIP for your platform.
+Download the [release package][release] and extract the ZIP for your platform.
 
 | Platform | From the extracted directory |
 | --- | --- |
@@ -169,4 +169,4 @@ Throughput counts all successful responses; goodput shows how many per second we
 
 [MIT](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
 
-[release]: https://github.com/ajmedinaf/Pulse/releases/tag/v1.3.0-rc.1
+[release]: https://github.com/ajmedinaf/Pulse/releases

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0
+
+- Promote the 1.3.0 CLI and report format without changing the benchmark engine.
+- Build Windows and GNU/Linux x86-64 packages, test the exact ZIPs on separate runners, and publish checksums with the release.
+
 ## 1.3.0-rc.1
 
 - Benchmark a running Ollama model with `pulse MODEL`; use the same options and engine as `bench`.
