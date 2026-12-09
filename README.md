@@ -134,7 +134,9 @@ See the [regression gate example](.github/workflows/perf-smoke.yml) and [CLI ref
 | llama.cpp | Verified | SSE from `/v1/chat/completions` |
 | Other OpenAI-compatible endpoints | Protocol compatibility | Chat Completions SSE with a `[DONE]` marker |
 
-For an OpenAI-compatible server, pass its model ID and full chat endpoint:
+Run `pulse providers` to list 21 hosted provider profiles. See the [provider guide](docs/providers.md).
+
+For a custom OpenAI-compatible server, pass its model ID and full chat endpoint:
 
 ```sh
 pulse MODEL_ID --backend openai --endpoint http://127.0.0.1:8080/v1/chat/completions

@@ -65,6 +65,9 @@ def verify(args, work):
 
     if run("--version").strip() != f"pulse {args.version}":
         raise RuntimeError("wrong binary version")
+    profiles = run("providers").strip().splitlines()
+    if not profiles[0].startswith("PROVIDER\t") or len(profiles) < 22:
+        raise RuntimeError("missing hosted provider profiles")
     run("simulate", "-n", "4", "-c", "2", "--output", "synthetic.json")
     run("demo", "-n", "4", "-c", "2", "--output", "alias.json")
     run("validate", "synthetic.json")

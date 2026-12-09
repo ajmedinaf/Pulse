@@ -1,3 +1,4 @@
+use crate::providers::Provider;
 use clap::{Args, ValueEnum};
 use reqwest::Url;
 use serde::{Deserialize, Serialize};
@@ -29,6 +30,9 @@ impl Backend {
 pub struct ScenarioArgs {
     #[arg(long, value_enum, default_value = "openai")]
     pub backend: Backend,
+    /// Hosted Chat Completions preset. May incur API charges.
+    #[arg(long, value_enum, conflicts_with = "backend")]
+    pub provider: Option<Provider>,
     /// Full chat endpoint URL. Defaults to localhost, based on the backend.
     #[arg(long)]
     pub endpoint: Option<String>,
@@ -56,9 +60,9 @@ pub struct ScenarioArgs {
     /// Name of the environment variable containing a bearer token.
     #[arg(long)]
     pub api_key_env: Option<String>,
-    /// Ask an OpenAI-compatible server for a final usage event.
-    #[arg(long, action = clap::ArgAction::Set, default_value_t = true)]
-    pub include_usage: bool,
+    /// Request a final usage event (off by default for hosted profiles).
+    #[arg(long, action = clap::ArgAction::Set)]
+    pub include_usage: Option<bool>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -79,16 +83,20 @@ pub struct Scenario {
 
 impl ScenarioArgs {
     pub fn scenario(&self) -> Scenario {
+        let backend = self.provider.map_or(self.backend, |_| Backend::Openai);
         let endpoint = self.endpoint.clone().unwrap_or_else(|| {
-            let port = if self.backend == Backend::Openai {
+            if let Some(provider) = self.provider {
+                return provider.profile().chat.into();
+            }
+            let port = if backend == Backend::Openai {
                 8080
             } else {
                 11434
             };
-            format!("http://127.0.0.1:{port}{}", self.backend.path())
+            format!("http://127.0.0.1:{port}{}", backend.path())
         });
         Scenario {
-            backend: self.backend,
+            backend,
             endpoint,
             model: self.model.clone().unwrap_or_default(),
             requests: self.requests,
@@ -98,7 +106,7 @@ impl ScenarioArgs {
             temperature: self.temperature,
             seed: self.seed,
             timeout_ms: self.timeout_ms,
-            include_usage: self.include_usage,
+            include_usage: self.include_usage.unwrap_or(self.provider.is_none()),
         }
     }
 }

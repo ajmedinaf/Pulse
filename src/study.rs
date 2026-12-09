@@ -5,6 +5,7 @@ use crate::{
 use pulse::{
     capacity::Slo,
     config::{Backend, ScenarioArgs},
+    providers::Provider,
     stats::DEFAULT_BOOTSTRAP_SEED,
 };
 use serde::Deserialize;
@@ -25,7 +26,8 @@ struct File {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct BackendConfig {
-    kind: Backend,
+    kind: Option<Backend>,
+    provider: Option<Provider>,
     model: String,
     endpoint: Option<String>,
     api_key_env: Option<String>,
@@ -65,13 +67,17 @@ fn parse(input: &str, path: &Path, dir: PathBuf, tui: bool) -> AppResult<Capacit
     if f.workload.prompt.is_some() && f.workload.dataset.is_some() {
         return Err("select prompt or dataset, not both".into());
     }
+    if f.backend.kind.is_some() == f.backend.provider.is_some() {
+        return Err("study backend must specify exactly one of kind or provider".into());
+    }
     let dataset = f
         .workload
         .dataset
         .map(|d| path.parent().unwrap_or_else(|| Path::new(".")).join(d));
     Ok(CapacityArgs {
         scenario: ScenarioArgs {
-            backend: f.backend.kind,
+            backend: f.backend.kind.unwrap_or_default(),
+            provider: f.backend.provider,
             endpoint: f.backend.endpoint,
             model: Some(f.backend.model),
             prompt: f.workload.prompt,
@@ -84,7 +90,7 @@ fn parse(input: &str, path: &Path, dir: PathBuf, tui: bool) -> AppResult<Capacit
             seed: f.workload.seed,
             timeout_ms: f.workload.timeout_ms,
             api_key_env: f.backend.api_key_env,
-            include_usage: f.backend.include_usage.unwrap_or(true),
+            include_usage: f.backend.include_usage,
         },
         levels: f.study.levels,
         demo: f.study.demo,

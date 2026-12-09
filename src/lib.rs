@@ -8,6 +8,7 @@ pub mod html;
 pub mod metrics;
 pub mod mock;
 pub mod protocol;
+pub mod providers;
 pub mod regression;
 pub mod report;
 pub mod scheduler;

@@ -1,4 +1,4 @@
-use crate::{AppResult, Signal, key, terminal, workload};
+use crate::{AppResult, Signal, scenario_key, terminal, workload};
 use clap::Args;
 use pulse::{
     capacity::{
@@ -77,8 +77,11 @@ pub async fn execute(args: CapacityArgs) -> AppResult<u8> {
         return Err("measured requests must cover every concurrency level; increase --requests or lower --levels".into());
     }
     let fixture = if args.demo {
-        if args.scenario.endpoint.is_some() || args.scenario.api_key_env.is_some() {
-            return Err("demo does not accept an endpoint or credentials".into());
+        if args.scenario.endpoint.is_some()
+            || args.scenario.api_key_env.is_some()
+            || args.scenario.provider.is_some()
+        {
+            return Err("demo does not accept a provider, endpoint or credentials".into());
         }
         let f = Fixture::default();
         scenario.model = "pulse-demo".into();
@@ -123,7 +126,7 @@ pub async fn execute(args: CapacityArgs) -> AppResult<u8> {
         return Err("at least one study output already exists".into());
     }
     let w = workload(&args.scenario)?;
-    let auth = key(args.scenario.api_key_env.as_deref())?;
+    let auth = scenario_key(&args.scenario)?;
     std::fs::create_dir_all(&args.dir)?;
     let stop = CancellationToken::new();
     let _signal = Signal::new(&stop);

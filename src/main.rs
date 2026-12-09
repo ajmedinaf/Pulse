@@ -7,6 +7,7 @@ use pulse::{
     config::{Backend, DEFAULT_PROMPT, Scenario, ScenarioArgs},
     engine::{Engine, FixtureInfo, Live},
     mock::{Behavior, Fixture, Mock},
+    providers::Provider,
     report::{self, Format},
     workload::Workload,
 };
@@ -33,10 +34,15 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Command {
+    /// List hosted provider profiles without contacting an API.
+    Providers,
     /// List models reported by a running backend (GET only).
     Models {
         #[arg(long, value_enum, default_value = "ollama")]
         backend: Backend,
+        /// Select a named hosted provider.
+        #[arg(long, value_enum, conflicts_with = "backend")]
+        provider: Option<Provider>,
         /// Full model-list URL (not the chat endpoint).
         #[arg(long)]
         endpoint: Option<String>,
@@ -47,9 +53,11 @@ enum Command {
     Doctor {
         #[arg(long, value_enum)]
         backend: Option<Backend>,
-        #[arg(long, requires = "backend")]
+        #[arg(long, value_enum, conflicts_with = "backend")]
+        provider: Option<Provider>,
+        #[arg(long)]
         endpoint: Option<String>,
-        #[arg(long, requires = "backend")]
+        #[arg(long)]
         api_key_env: Option<String>,
     },
     /// A controlled synthetic inference environment for testing workloads and exploring Pulse without a running model.
@@ -275,19 +283,43 @@ async fn main() -> ExitCode {
 
 async fn execute(cmd: Command) -> AppResult<u8> {
     match cmd {
+        Command::Providers => {
+            use clap::ValueEnum as _;
+            println!("PROVIDER\tKEY VARIABLE\tCHAT ENDPOINT");
+            for provider in Provider::value_variants() {
+                let profile = provider.profile();
+                println!("{}\t{}\t{}", provider.id(), profile.key_env, profile.chat);
+            }
+        }
         Command::Models {
             backend,
+            provider,
             endpoint,
             api_key_env,
         } => {
-            discovery::list(backend, endpoint, key(api_key_env.as_deref())?).await?;
+            let (endpoint, auth) = discovery_target(provider, endpoint, api_key_env.as_deref())?;
+            let transport = provider.map_or(backend, |_| Backend::Openai);
+            discovery::list(transport, endpoint, auth).await?;
         }
         Command::Doctor {
             backend,
+            provider,
             endpoint,
             api_key_env,
         } => {
-            doctor(backend, endpoint, key(api_key_env.as_deref())?).await?;
+            if backend.is_none()
+                && provider.is_none()
+                && (endpoint.is_some() || api_key_env.is_some())
+            {
+                return Err("select --backend or --provider to probe a model-list endpoint".into());
+            }
+            let (endpoint, auth) = discovery_target(provider, endpoint, api_key_env.as_deref())?;
+            doctor(
+                provider.map_or(backend, |_| Some(Backend::Openai)),
+                endpoint,
+                auth,
+            )
+            .await?;
         }
         Command::Simulate(simulation) => {
             let fixture = Fixture {
@@ -331,7 +363,7 @@ async fn execute(cmd: Command) -> AppResult<u8> {
             return run_one(
                 scenario.scenario(),
                 workload(&scenario)?,
-                key(scenario.api_key_env.as_deref())?,
+                scenario_key(&scenario)?,
                 None,
                 out,
             )
@@ -370,7 +402,7 @@ async fn execute(cmd: Command) -> AppResult<u8> {
                 return Err("at least one sweep output already exists".into());
             }
             let work = workload(&scenario)?;
-            let auth = key(scenario.api_key_env.as_deref())?;
+            let auth = scenario_key(&scenario)?;
             std::fs::create_dir_all(&dir)?;
             let stop = CancellationToken::new();
             let _signal = Signal::new(&stop);
@@ -627,6 +659,55 @@ async fn execute(cmd: Command) -> AppResult<u8> {
         }
     }
     Ok(0)
+}
+
+fn scenario_key(args: &ScenarioArgs) -> AppResult<Option<String>> {
+    connection_key(
+        args.provider,
+        args.endpoint.as_deref(),
+        args.api_key_env.as_deref(),
+    )
+}
+
+fn discovery_target(
+    provider: Option<Provider>,
+    endpoint: Option<String>,
+    key_env: Option<&str>,
+) -> AppResult<(Option<String>, Option<String>)> {
+    let fallback = if let (Some(provider), None) = (provider, &endpoint) {
+        Some(provider.profile().models.ok_or(
+            "this provider has no compatible model listing in Pulse; use its documented model IDs",
+        )?)
+    } else {
+        None
+    };
+    let auth = connection_key(provider, endpoint.as_deref(), key_env)?;
+    Ok((endpoint.or_else(|| fallback.map(str::to_owned)), auth))
+}
+
+fn connection_key(
+    provider: Option<Provider>,
+    endpoint_override: Option<&str>,
+    key_env: Option<&str>,
+) -> AppResult<Option<String>> {
+    let Some(provider) = provider else {
+        return key(key_env);
+    };
+    if let Some(endpoint) = endpoint_override {
+        if !reqwest::Url::parse(endpoint).is_ok_and(|url| discovery::loopback(&url)) {
+            return Err("a provider profile allows an endpoint override only on loopback; use --backend openai for a remote custom endpoint".into());
+        }
+        let name =
+            key_env.ok_or("a loopback provider override requires an explicit --api-key-env")?;
+        if name == provider.profile().key_env {
+            return Err(
+                "use a dedicated test key variable for a loopback provider override".into(),
+            );
+        }
+        return key(Some(name));
+    }
+    let name = key_env.unwrap_or(provider.profile().key_env);
+    key(Some(name)).map_err(|error| format!("{error} ({name})").into())
 }
 
 fn key(name: Option<&str>) -> AppResult<Option<String>> {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1
+
+- Integración de 21 proveedores más.
+
 ## 1.3.0
 
 - Promote the 1.3.0 CLI and report format without changing the benchmark engine.

@@ -16,7 +16,7 @@ fn backend_name(backend: Backend) -> &'static str {
     }
 }
 
-fn loopback(url: &reqwest::Url) -> bool {
+pub(crate) fn loopback(url: &reqwest::Url) -> bool {
     url.host_str().is_some_and(|host| {
         host == "localhost"
             || host
