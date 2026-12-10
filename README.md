@@ -1,9 +1,5 @@
 ![Pulse: LLM Inference Performance Engine](docs/media/pulse-banner.svg)
 
-# Pulse — LLM Inference Performance Engine
-
-**Find the load your LLM can serve before latency breaks your SLO.**
-
 [![CI](https://github.com/ajmedinaf/Pulse/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ajmedinaf/Pulse/actions/workflows/ci.yml)
 [![Rust](https://img.shields.io/badge/Rust-native-000000?logo=rust)](Cargo.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -11,15 +7,30 @@
 
 Pulse is a native Rust CLI that benchmarks streaming LLM inference against Ollama and OpenAI-compatible servers. It helps developers and infrastructure teams measure latency, find capacity under a service-level objective (SLO), and catch regressions before release.
 
-## Product Demo
+## Quick start
 
-Using the GitHub mobile app? [Open the demo in your browser](https://github.com/ajmedinaf/Pulse/blob/main/README.md#product-demo).
+Download a ZIP from the [latest release][release] and extract it, or use one of the commands below for v1.3.1. The built-in simulation opens the terminal dashboard without a model or server.
 
-https://github.com/user-attachments/assets/639baaf1-4aa7-4838-97c6-8b205377bd1e
+**Linux x86-64 (GNU)**
+
+```sh
+curl -fLO https://github.com/ajmedinaf/Pulse/releases/download/v1.3.1/Pulse-1.3.1-linux-x86_64.zip
+unzip Pulse-1.3.1-linux-x86_64.zip -d pulse-1.3.1
+chmod +x pulse-1.3.1/pulse
+./pulse-1.3.1/pulse simulate --tui
+```
+
+**Windows x86-64 (PowerShell)**
+
+```powershell
+Invoke-WebRequest -Uri https://github.com/ajmedinaf/Pulse/releases/download/v1.3.1/Pulse-1.3.1-windows-x86_64.zip -OutFile Pulse-1.3.1-windows-x86_64.zip
+Expand-Archive -Path Pulse-1.3.1-windows-x86_64.zip -DestinationPath pulse-1.3.1
+.\pulse-1.3.1\pulse.exe simulate --tui
+```
 
 ![Pulse capacity TUI showing tested concurrency levels, goodput, and SLO verdicts](docs/media/pulse-capacity.webp)
 
-*Capacity view from the [CPU pilot](docs/case-study.md), separate from the paired CPU/GPU study below.*
+*In our CPU pilot, 8 clients produced more raw req/s than 4 (1.32 vs 1.27) but only half the goodput (0.66 vs 1.27 within SLO). Pulse recommends c=4.*
 
 ## Why Pulse?
 
@@ -29,15 +40,13 @@ https://github.com/user-attachments/assets/639baaf1-4aa7-4838-97c6-8b205377bd1e
 - **Gate regressions in CI.** Compare saved baselines and fail a build when a comparable candidate breaches configured thresholds.
 - **See and share results.** Inspect live runs in the native TUI and export standalone HTML, Markdown, CSV, or JSON.
 
-## Quickstart
+## Demo video
 
-**Try it in 10 seconds (no LLM server required).** Once Pulse is installed, open the TUI with the built-in synthetic workload:
+[Watch PULSE.mp4](https://github.com/user-attachments/assets/639baaf1-4aa7-4838-97c6-8b205377bd1e)
 
-```sh
-pulse simulate --tui
-```
+## Benchmark a real model
 
-**Benchmark a real model with Ollama.** With Ollama running, list its models, then replace `MODEL_ID` with the exact ID returned by your server:
+With Ollama running, list its models, then replace `MODEL_ID` with the exact ID returned by your server:
 
 ```sh
 pulse models
