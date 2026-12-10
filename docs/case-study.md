@@ -4,6 +4,15 @@
 
 **Hypothesis.** Increasing concurrency will initially help throughput, then push client-observed latency past the service budget. The maximum measured rate may not be the best operating point.
 
+## Raw experiment data
+
+| CPU pilot workload | Capacity JSON | Original HTML report | Per-run request observations |
+| --- | --- | --- | --- |
+| Short (complete) | [JSON](data/cpu-pilot-short/capacity.json) | [HTML](data/cpu-pilot-short/capacity.html) | [Run JSON files](data/cpu-pilot-short/) |
+| Long (interrupted) | [JSON](data/cpu-pilot-long/capacity.json) | [HTML](data/cpu-pilot-long/capacity.html) | [Run JSON files](data/cpu-pilot-long/) |
+
+The files are the original pilot exports. Download the HTML files and open them in a browser to view the rendered reports.
+
 ## Environment and protocol
 
 - Windows 11 Pro x64 (build 26300); AMD Ryzen 7 7800X3D; 32 GB installed RAM.

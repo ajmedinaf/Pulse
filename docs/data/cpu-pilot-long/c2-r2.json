@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "pulse_version": "1.1.0",
+  "started_utc": "2026-12-08T13:57:31.4050499Z",
+  "provenance": "measured_endpoint",
+  "fixture": null,
+  "scenario": {
+    "backend": "ollama",
+    "endpoint": "http://127.0.0.1:55489/api/chat",
+    "model": "gemma3:4b",
+    "requests": 8,
+    "concurrency": 2,
+    "warmup": 2,
+    "max_tokens": 24,
+    "temperature": 0.0,
+    "seed": 42,
+    "timeout_ms": 20000,
+    "include_usage": true
+  },
+  "workload": {
+    "prompts": 8,
+    "min_utf8_bytes": 4482,
+    "max_utf8_bytes": 4482,
+    "fingerprint_fnv1a64": "8ff3617f21347c55"
+  },
+  "elapsed_ms": 322.0622,
+  "started": 2,
+  "succeeded": 0,
+  "failed": 0,
+  "cancelled": 2,
+  "not_started": 6,
+  "warmup_completed": 2,
+  "warmup_failed": 0,
+  "peak_in_flight": 2,
+  "interrupted": true,
+  "limitations": [
+    "Closed-loop workload; concurrency is bounded, not an offered arrival rate. Coordinated omission is not corrected.",
+    "Client observes HTTP read boundaries. Content chunks may contain zero, one or several tokens; content-event delays are not token delays.",
+    "True TTFT, token gaps and client TPOT are unavailable from these streams. No client-side tokenizer estimates are used.",
+    "Only successful responses contribute to latency percentiles and usage. Usage totals can have partial coverage; aggregate token rate requires full successful-response coverage.",
+    "Ollama decode rate is based on server-reported decode time, not client measurements; treat backend and model usage semantics as implementation-specific.",
+    "Repeated prompts and warm-up can affect caches. Comparisons are descriptive, not tests of statistical significance."
+  ],
+  "metrics": {
+    "latency_ms": null,
+    "first_content_ms": null,
+    "content_event_gap_ms": null,
+    "ttft_ms": null,
+    "inter_token_ms": null,
+    "client_tpot_ms": null,
+    "server_decode_tokens_per_second": null,
+    "server_decode_ms_per_token": null,
+    "fulfilled_requests_per_second": 0.0,
+    "settled_requests_per_second": 0.0,
+    "successful_output_tokens_per_second": null,
+    "error_rate": null,
+    "input_tokens_reported": null,
+    "output_tokens_reported": null,
+    "successful_with_input_usage": 0,
+    "successful_with_output_usage": 0,
+    "successful_with_decode_usage": 0,
+    "estimated_tokens": null
+  },
+  "requests": [
+    {
+      "id": 0,
+      "prompt_bytes": 4482,
+      "elapsed_ms": 321.8243,
+      "first_content_ms": 261.2801,
+      "content_events": 1,
+      "input_tokens": null,
+      "output_tokens": null,
+      "server_decode_ns": null,
+      "fault": "cancelled",
+      "timing": {
+        "dispatch_ms": 0.0937,
+        "scheduled_ms": null,
+        "scheduler_lag_ms": null,
+        "client_queue_ms": null,
+        "arrival_to_completion_ms": null
+      }
+    },
+    {
+      "id": 1,
+      "prompt_bytes": 4482,
+      "elapsed_ms": 321.8134,
+      "first_content_ms": 261.7886,
+      "content_events": 1,
+      "input_tokens": null,
+      "output_tokens": null,
+      "server_decode_ns": null,
+      "fault": "cancelled",
+      "timing": {
+        "dispatch_ms": 0.1031,
+        "scheduled_ms": null,
+        "scheduler_lag_ms": null,
+        "client_queue_ms": null,
+        "arrival_to_completion_ms": null
+      }
+    }
+  ]
+}

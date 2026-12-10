@@ -1,0 +1,228 @@
+{
+  "schema": 1,
+  "pulse_version": "1.1.0",
+  "started_utc": "2026-12-08T13:57:19.9010619Z",
+  "provenance": "measured_endpoint",
+  "fixture": null,
+  "scenario": {
+    "backend": "ollama",
+    "endpoint": "http://127.0.0.1:55489/api/chat",
+    "model": "gemma3:4b",
+    "requests": 8,
+    "concurrency": 4,
+    "warmup": 2,
+    "max_tokens": 24,
+    "temperature": 0.0,
+    "seed": 42,
+    "timeout_ms": 20000,
+    "include_usage": true
+  },
+  "workload": {
+    "prompts": 8,
+    "min_utf8_bytes": 4482,
+    "max_utf8_bytes": 4482,
+    "fingerprint_fnv1a64": "8ff3617f21347c55"
+  },
+  "elapsed_ms": 8538.2982,
+  "started": 8,
+  "succeeded": 8,
+  "failed": 0,
+  "cancelled": 0,
+  "not_started": 0,
+  "warmup_completed": 2,
+  "warmup_failed": 0,
+  "peak_in_flight": 4,
+  "interrupted": false,
+  "limitations": [
+    "Closed-loop workload; concurrency is bounded, not an offered arrival rate. Coordinated omission is not corrected.",
+    "Client observes HTTP read boundaries. Content chunks may contain zero, one or several tokens; content-event delays are not token delays.",
+    "True TTFT, token gaps and client TPOT are unavailable from these streams. No client-side tokenizer estimates are used.",
+    "Only successful responses contribute to latency percentiles and usage. Usage totals can have partial coverage; aggregate token rate requires full successful-response coverage.",
+    "Ollama decode rate is based on server-reported decode time, not client measurements; treat backend and model usage semantics as implementation-specific.",
+    "Repeated prompts and warm-up can affect caches. Comparisons are descriptive, not tests of statistical significance."
+  ],
+  "metrics": {
+    "latency_ms": {
+      "count": 8,
+      "p50": 3540.9766,
+      "p90": 4996.717699999999,
+      "p95": 4996.717699999999,
+      "p99": 4996.717699999999
+    },
+    "first_content_ms": {
+      "count": 8,
+      "p50": 2035.5506,
+      "p90": 3490.5837,
+      "p95": 3490.5837,
+      "p99": 3490.5837
+    },
+    "content_event_gap_ms": {
+      "count": 184,
+      "p50": 66.047,
+      "p90": 66.047,
+      "p95": 66.559,
+      "p99": 68.095
+    },
+    "ttft_ms": null,
+    "inter_token_ms": null,
+    "client_tpot_ms": null,
+    "server_decode_tokens_per_second": 15.907542710509402,
+    "server_decode_ms_per_token": 62.86326041666666,
+    "fulfilled_requests_per_second": 0.9369548606301897,
+    "settled_requests_per_second": 0.9369548606301897,
+    "successful_output_tokens_per_second": 22.486916655124553,
+    "error_rate": 0.0,
+    "input_tokens_reported": 6320,
+    "output_tokens_reported": 192,
+    "successful_with_input_usage": 8,
+    "successful_with_output_usage": 8,
+    "successful_with_decode_usage": 8,
+    "estimated_tokens": null
+  },
+  "requests": [
+    {
+      "id": 0,
+      "prompt_bytes": 4482,
+      "elapsed_ms": 1769.2641,
+      "first_content_ms": 256.918,
+      "content_events": 24,
+      "input_tokens": 790,
+      "output_tokens": 24,
+      "server_decode_ns": 1512112000,
+      "fault": null,
+      "timing": {
+        "dispatch_ms": 0.0876,
+        "scheduled_ms": null,
+        "scheduler_lag_ms": null,
+        "client_queue_ms": null,
+        "arrival_to_completion_ms": null
+      }
+    },
+    {
+      "id": 1,
+      "prompt_bytes": 4482,
+      "elapsed_ms": 3540.9766,
+      "first_content_ms": 2035.5506,
+      "content_events": 24,
+      "input_tokens": 790,
+      "output_tokens": 24,
+      "server_decode_ns": 1505193000,
+      "fault": null,
+      "timing": {
+        "dispatch_ms": 0.1008,
+        "scheduled_ms": null,
+        "scheduler_lag_ms": null,
+        "client_queue_ms": null,
+        "arrival_to_completion_ms": null
+      }
+    },
+    {
+      "id": 2,
+      "prompt_bytes": 4482,
+      "elapsed_ms": 1768.844,
+      "first_content_ms": 256.5843,
+      "content_events": 24,
+      "input_tokens": 790,
+      "output_tokens": 24,
+      "server_decode_ns": 1512276000,
+      "fault": null,
+      "timing": {
+        "dispatch_ms": 0.1042,
+        "scheduled_ms": null,
+        "scheduler_lag_ms": null,
+        "client_queue_ms": null,
+        "arrival_to_completion_ms": null
+      }
+    },
+    {
+      "id": 3,
+      "prompt_bytes": 4482,
+      "elapsed_ms": 3540.6654,
+      "first_content_ms": 2035.0910999999999,
+      "content_events": 24,
+      "input_tokens": 790,
+      "output_tokens": 24,
+      "server_decode_ns": 1505499000,
+      "fault": null,
+      "timing": {
+        "dispatch_ms": 0.11359999999999999,
+        "scheduled_ms": null,
+        "scheduler_lag_ms": null,
+        "client_queue_ms": null,
+        "arrival_to_completion_ms": null
+      }
+    },
+    {
+      "id": 4,
+      "prompt_bytes": 4482,
+      "elapsed_ms": 3554.1437,
+      "first_content_ms": 2042.6487999999997,
+      "content_events": 24,
+      "input_tokens": 790,
+      "output_tokens": 24,
+      "server_decode_ns": 1511099000,
+      "fault": null,
+      "timing": {
+        "dispatch_ms": 1769.2484,
+        "scheduled_ms": null,
+        "scheduler_lag_ms": null,
+        "client_queue_ms": null,
+        "arrival_to_completion_ms": null
+      }
+    },
+    {
+      "id": 5,
+      "prompt_bytes": 4482,
+      "elapsed_ms": 3553.6127,
+      "first_content_ms": 2042.0542,
+      "content_events": 24,
+      "input_tokens": 790,
+      "output_tokens": 24,
+      "server_decode_ns": 1511429000,
+      "fault": null,
+      "timing": {
+        "dispatch_ms": 1769.4641,
+        "scheduled_ms": null,
+        "scheduler_lag_ms": null,
+        "client_queue_ms": null,
+        "arrival_to_completion_ms": null
+      }
+    },
+    {
+      "id": 6,
+      "prompt_bytes": 4482,
+      "elapsed_ms": 4996.5569,
+      "first_content_ms": 3490.3641,
+      "content_events": 24,
+      "input_tokens": 790,
+      "output_tokens": 24,
+      "server_decode_ns": 1506147000,
+      "fault": null,
+      "timing": {
+        "dispatch_ms": 3541.1323,
+        "scheduled_ms": null,
+        "scheduler_lag_ms": null,
+        "client_queue_ms": null,
+        "arrival_to_completion_ms": null
+      }
+    },
+    {
+      "id": 7,
+      "prompt_bytes": 4482,
+      "elapsed_ms": 4996.717699999999,
+      "first_content_ms": 3490.5837,
+      "content_events": 24,
+      "input_tokens": 790,
+      "output_tokens": 24,
+      "server_decode_ns": 1505991000,
+      "fault": null,
+      "timing": {
+        "dispatch_ms": 3541.2309,
+        "scheduled_ms": null,
+        "scheduler_lag_ms": null,
+        "client_queue_ms": null,
+        "arrival_to_completion_ms": null
+      }
+    }
+  ]
+}

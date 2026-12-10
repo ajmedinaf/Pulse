@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "pulse_version": "1.0.0",
+  "model": "gemma3:4b",
+  "backend": "ollama",
+  "provenance": "measured_endpoint",
+  "objectives": {
+    "max_end_to_end_ms": 4500.0,
+    "max_first_content_ms": 2400.0,
+    "max_error_rate": 0.01,
+    "min_requests_per_second": null
+  },
+  "points": [
+    {
+      "concurrency": 1,
+      "successful_per_second": 0.6996559947192706,
+      "output_tokens_per_second": 16.791743873262497,
+      "latency_p95_ms": 1534.47455,
+      "first_content_p95_ms": 210.41695000000004,
+      "error_rate": 0.0,
+      "elapsed_ms": 11434.21015,
+      "succeeded": 16,
+      "failed": 0,
+      "slo": {
+        "verdict": "pass",
+        "settled": 16,
+        "compliant": 16,
+        "first_content_missing": 0,
+        "compliance": 1.0,
+        "goodput": 0.6996559947192706,
+        "reasons": []
+      }
+    },
+    {
+      "concurrency": 2,
+      "successful_per_second": 1.0723400917145351,
+      "output_tokens_per_second": 25.73616220114884,
+      "latency_p95_ms": 2189.49385,
+      "first_content_p95_ms": 384.60130000000004,
+      "error_rate": 0.0,
+      "elapsed_ms": 7492.3169,
+      "succeeded": 16,
+      "failed": 0,
+      "slo": {
+        "verdict": "pass",
+        "settled": 16,
+        "compliant": 16,
+        "first_content_missing": 0,
+        "compliance": 1.0,
+        "goodput": 1.0723400917145351,
+        "reasons": []
+      }
+    },
+    {
+      "concurrency": 4,
+      "successful_per_second": 1.2734556886520068,
+      "output_tokens_per_second": 30.562936527648162,
+      "latency_p95_ms": 3190.9448500000003,
+      "first_content_p95_ms": 1774.48265,
+      "error_rate": 0.0,
+      "elapsed_ms": 6282.89165,
+      "succeeded": 16,
+      "failed": 0,
+      "slo": {
+        "verdict": "pass",
+        "settled": 16,
+        "compliant": 16,
+        "first_content_missing": 0,
+        "compliance": 1.0,
+        "goodput": 1.2734556886520068,
+        "reasons": []
+      }
+    },
+    {
+      "concurrency": 8,
+      "successful_per_second": 1.3172042926946848,
+      "output_tokens_per_second": 31.61290302467243,
+      "latency_p95_ms": 6073.43595,
+      "first_content_p95_ms": 4728.29075,
+      "error_rate": 0.0,
+      "elapsed_ms": 6073.88005,
+      "succeeded": 16,
+      "failed": 0,
+      "slo": {
+        "verdict": "fail",
+        "settled": 16,
+        "compliant": 8,
+        "first_content_missing": 0,
+        "compliance": 0.5,
+        "goodput": 0.6586021463473424,
+        "reasons": [
+          "At least one successful request missed a latency objective."
+        ]
+      }
+    }
+  ],
+  "best_throughput": 8,
+  "best_goodput": 4,
+  "first_failure": 8,
+  "recommended": 4,
+  "interrupted": false,
+  "repeats": 2
+}
