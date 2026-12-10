@@ -42,7 +42,7 @@ Expand-Archive -Path Pulse-1.3.1-windows-x86_64.zip -DestinationPath pulse-1.3.1
 
 ## Demo video
 
-[Watch PULSE.mp4](https://github.com/user-attachments/assets/639baaf1-4aa7-4838-97c6-8b205377bd1e)
+[Watch PULSE.mp4](https://github.com/ajmedinaf/Pulse/blob/f253bbc5f7a9782924f80c2785e27424146f1390/README.md#product-demo)
 
 ## Benchmark a real model
 
