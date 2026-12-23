@@ -266,8 +266,12 @@ pub async fn run() -> ExitCode {
     let cmd = match parse(std::env::args_os().collect()) {
         Ok(Invocation::Run(cmd)) => *cmd,
         Ok(Invocation::Start) => {
-            println!("{START}");
-            return ExitCode::SUCCESS;
+            if std::io::IsTerminal::is_terminal(&io::stdin()) {
+                Command::Studio(studio::StudioArgs::default_launch())
+            } else {
+                println!("{START}");
+                return ExitCode::SUCCESS;
+            }
         }
         Ok(Invocation::InvalidTarget(message)) => {
             eprintln!("pulse: {message}");

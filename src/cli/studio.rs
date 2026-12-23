@@ -33,6 +33,15 @@ pub(super) struct StudioArgs {
     no_open: bool,
 }
 
+impl StudioArgs {
+    pub(super) fn default_launch() -> Self {
+        Self {
+            port: 4717,
+            no_open: false,
+        }
+    }
+}
+
 /// Rejects other host names so a remote page cannot reach the studio by DNS rebinding.
 async fn guard(request: Request, next: Next) -> Response {
     let local = request

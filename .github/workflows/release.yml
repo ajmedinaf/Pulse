@@ -1,6 +1,9 @@
 name: Stable release
 
 on:
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 permissions:
@@ -11,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VERSION: '1.3.1'
+  VERSION: '1.4.0'
   PYTHONUTF8: '1'
 
 jobs:
@@ -122,16 +125,22 @@ jobs:
   publish:
     name: Publish verified stable release
     needs: verify
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/download-artifact@v4
         with:
           pattern: verified-*
           merge-multiple: true
           path: release
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: release/Pulse-*.zip
       - name: Upload the verified bytes and publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -151,6 +160,6 @@ jobs:
             printf '%s  %s\n' "$digest" "$archive" | sha256sum --check
             printf '%s  %s\n' "$digest" "$archive" >> SHA256SUMS.txt
           done
-          printf '%s\n' 'Integración de 21 proveedores más' > notes.md
+          printf '%s\n' 'Pulse 1.4.0: LLM capacity planner (`pulse plan`), dark-mode local web UI (`pulse studio`, also launched on double-click), and verified enterprise load test.' > notes.md
           gh release create "$tag" --target "$GITHUB_SHA" --draft --title "Pulse $VERSION" --notes-file notes.md ./Pulse-*.zip ./SHA256SUMS.txt
           gh release edit "$tag" --draft=false --latest
