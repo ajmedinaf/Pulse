@@ -1,28 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-labelledby="t d">
   <title id="t">Pulse: API or your own GPUs? Cost, latency and capacity planning for company LLMs. Run pulse studio.</title>
   <desc id="d">Monthly cost by number of users in the back-office example: the API (dashed) is cheaper at small scale, own GPUs beyond the break-even.</desc>
-  <rect width="1200" height="340" fill="#ffffff"/>
-  <line x1="120" x2="1080" y1="36" y2="36" stroke="#111827" stroke-width="2"/>
-  <path d="M120 85h16l9-21 14 37 9-16h20" fill="none" stroke="#111827" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="204" y="95" font-family="'Iowan Old Style',Charter,'Bitstream Charter',Georgia,serif" font-size="34" font-weight="600" fill="#111827">Pulse</text>
-  <text x="120" y="170" font-family="'Iowan Old Style',Charter,'Bitstream Charter',Georgia,serif" font-size="46" font-weight="600" fill="#111827">API or your own GPUs?</text>
-  <g font-family="Inter,system-ui,-apple-system,'Segoe UI',sans-serif" font-size="23" fill="#5b6472">
+  <rect width="1200" height="340" fill="#0b0b0f"/>
+  <line x1="120" x2="1080" y1="36" y2="36" stroke="#292932" stroke-width="2"/>
+  <path d="M120 85h16l9-21 14 37 9-16h20" fill="none" stroke="#f4f4f6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="204" y="95" font-family="'Plus Jakarta Sans',Inter,system-ui,sans-serif" font-size="34" font-weight="600" fill="#f4f4f6">Pulse</text>
+  <text x="120" y="170" font-family="'Plus Jakarta Sans',Inter,system-ui,sans-serif" font-size="46" font-weight="600" fill="#f4f4f6">API or your own GPUs?</text>
+  <g font-family="'Plus Jakarta Sans',Inter,system-ui,-apple-system,'Segoe UI',sans-serif" font-size="23" fill="#a1a1ab">
     <text x="120" y="216">Cost, latency and capacity planning</text>
     <text x="120" y="248">for company LLMs</text>
   </g>
-  <line x1="710" x2="1000" y1="212" y2="212" stroke="#868e9c"/>
+  <line x1="710" x2="1000" y1="212" y2="212" stroke="#3a3a45"/>
   <g fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M710.0 212.0L716.2 211.9L722.4 211.9L728.5 211.9L734.7 211.8L740.9 211.8L747.1 211.7L753.2 211.6L759.3 211.5L765.5 211.5L771.7 211.3L777.8 211.2L784.0 211.1L790.2 210.9L796.4 210.7L802.5 210.5L808.7 210.3L814.9 210.0L821.1 209.6L827.3 209.3L833.4 208.8L839.6 208.3L845.8 207.7L852.0 207.1L858.0 206.3L864.2 205.5L870.4 204.5L876.6 203.4L882.7 202.1L888.9 200.6L895.1 198.9L901.3 197.0L907.5 194.7L913.6 192.2L919.8 189.4L926.0 186.0L932.2 182.2L938.3 177.8L944.5 172.8L950.7 167.0L956.8 160.4L962.9 152.9L969.1 144.3L975.3 134.3L981.5 123.0L987.6 110.0L993.8 95.1L1000.0 78.0" stroke="#1f5fa8" stroke-dasharray="9 7"/>
-    <path d="M710.0 210.2L716.2 210.1L722.4 210.1L728.5 210.1L734.7 210.1L740.9 210.1L747.1 210.1L753.2 210.1L759.3 210.1L765.5 210.0L771.7 210.0L777.8 209.9L784.0 209.9L790.2 209.9L796.4 209.8L802.5 209.8L808.7 209.8L814.9 209.7L821.1 209.6L827.3 209.6L833.4 209.4L839.6 209.3L845.8 209.2L852.0 209.1L858.0 208.9L864.2 208.6L870.4 208.4L876.6 208.1L882.7 207.8L888.9 207.5L895.1 207.1L901.3 206.7L907.5 206.2L913.6 205.6L919.8 205.0L926.0 204.2L932.2 203.4L938.3 202.4L944.5 201.2L950.7 199.9L956.8 198.4L962.9 196.7L969.1 194.7L975.3 192.5L981.5 189.9L987.6 186.9L993.8 183.6L1000.0 179.7" stroke="#b04a10"/>
+    <path d="M710.0 212.0L716.2 211.9L722.4 211.9L728.5 211.9L734.7 211.8L740.9 211.8L747.1 211.7L753.2 211.6L759.3 211.5L765.5 211.5L771.7 211.3L777.8 211.2L784.0 211.1L790.2 210.9L796.4 210.7L802.5 210.5L808.7 210.3L814.9 210.0L821.1 209.6L827.3 209.3L833.4 208.8L839.6 208.3L845.8 207.7L852.0 207.1L858.0 206.3L864.2 205.5L870.4 204.5L876.6 203.4L882.7 202.1L888.9 200.6L895.1 198.9L901.3 197.0L907.5 194.7L913.6 192.2L919.8 189.4L926.0 186.0L932.2 182.2L938.3 177.8L944.5 172.8L950.7 167.0L956.8 160.4L962.9 152.9L969.1 144.3L975.3 134.3L981.5 123.0L987.6 110.0L993.8 95.1L1000.0 78.0" stroke="#8b6cf6" stroke-dasharray="9 7"/>
+    <path d="M710.0 210.2L716.2 210.1L722.4 210.1L728.5 210.1L734.7 210.1L740.9 210.1L747.1 210.1L753.2 210.1L759.3 210.1L765.5 210.0L771.7 210.0L777.8 209.9L784.0 209.9L790.2 209.9L796.4 209.8L802.5 209.8L808.7 209.8L814.9 209.7L821.1 209.6L827.3 209.6L833.4 209.4L839.6 209.3L845.8 209.2L852.0 209.1L858.0 208.9L864.2 208.6L870.4 208.4L876.6 208.1L882.7 207.8L888.9 207.5L895.1 207.1L901.3 206.7L907.5 206.2L913.6 205.6L919.8 205.0L926.0 204.2L932.2 203.4L938.3 202.4L944.5 201.2L950.7 199.9L956.8 198.4L962.9 196.7L969.1 194.7L975.3 192.5L981.5 189.9L987.6 186.9L993.8 183.6L1000.0 179.7" stroke="#c9761f"/>
   </g>
-  <circle cx="1000.0" cy="78.0" r="5" fill="#1f5fa8"/>
-  <circle cx="1000.0" cy="179.7" r="5" fill="#b04a10"/>
-  <circle cx="827.3" cy="209.3" r="7" fill="#ffffff" stroke="#111827" stroke-width="2"/>
-  <g font-family="Inter,system-ui,-apple-system,'Segoe UI',sans-serif" font-size="19" fill="#111827">
+  <circle cx="1000.0" cy="78.0" r="5" fill="#8b6cf6"/>
+  <circle cx="1000.0" cy="179.7" r="5" fill="#c9761f"/>
+  <circle cx="827.3" cy="209.3" r="7" fill="#0b0b0f" stroke="#f4f4f6" stroke-width="2"/>
+  <g font-family="'Plus Jakarta Sans',Inter,system-ui,-apple-system,'Segoe UI',sans-serif" font-size="19" fill="#f4f4f6">
     <text x="1013.0" y="85.0">API</text>
     <text x="1013.0" y="186.7">Own GPUs</text>
-    <text x="710" y="240" fill="#5b6472">Monthly cost by users · example</text>
+    <text x="710" y="240" fill="#a1a1ab">Monthly cost by users · example</text>
   </g>
-  <rect x="828" y="262" width="252" height="58" rx="8" fill="#111827"/>
-  <text x="954" y="298" text-anchor="middle" font-family="Inter,system-ui,-apple-system,'Segoe UI',sans-serif" font-size="21" font-weight="600" fill="#ffffff">Run pulse studio →</text>
+  <rect x="828" y="262" width="252" height="58" rx="6" fill="#7624f4"/>
+  <text x="954" y="298" text-anchor="middle" font-family="'Plus Jakarta Sans',Inter,system-ui,-apple-system,'Segoe UI',sans-serif" font-size="21" font-weight="600" fill="#ffffff">Run pulse studio →</text>
 </svg>
