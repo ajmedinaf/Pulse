@@ -1,4 +1,4 @@
-use crate::AppResult;
+use super::AppResult;
 use pulse::{
     adapter::{Adapter, Fault},
     config::{Backend, Scenario},

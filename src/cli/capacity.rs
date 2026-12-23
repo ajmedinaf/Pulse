@@ -1,4 +1,4 @@
-use crate::{AppResult, Signal, scenario_key, terminal, workload};
+use super::{AppResult, Signal, scenario_key, terminal, workload};
 use clap::Args;
 use pulse::{
     capacity::{

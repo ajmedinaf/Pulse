@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pulse Studio: LLM capacity planner</title>
+  <link rel="stylesheet" href="/studio.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <header>
+    <p class="brand">Pulse Studio</p>
+    <h1>What would it take to run an LLM for your company?</h1>
+    <p class="lede">Pick a situation, move the sliders. Cost, speed, hardware and a recommendation update as you go.</p>
+  </header>
+
+  <nav id="presets" aria-label="Scenarios"></nav>
+
+  <div class="layout">
+    <form id="controls" aria-label="Assumptions">
+      <div id="simple"></div>
+      <details id="advanced">
+        <summary>Technical parameters</summary>
+        <div id="expert"></div>
+      </details>
+    </form>
+
+    <main aria-live="polite">
+      <p id="error" role="alert" hidden></p>
+      <div id="result" hidden>
+        <section class="verdict">
+          <p class="eyebrow">Recommendation</p>
+          <h2 id="headline"></h2>
+          <ul id="reasons"></ul>
+        </section>
+
+        <div id="tiles" class="tiles"></div>
+
+        <section>
+          <h3>Hosted API or your own GPUs</h3>
+          <div class="scroll"><table id="comparison"></table></div>
+        </section>
+
+        <div id="charts" class="charts"></div>
+
+        <section>
+          <h3>What limits you</h3>
+          <ul id="bottlenecks"></ul>
+        </section>
+
+        <details>
+          <summary>Show the calculations</summary>
+          <ol id="workings"></ol>
+        </details>
+
+        <section class="export">
+          <h3>Take it with you</h3>
+          <div class="buttons">
+            <button type="button" data-export="html">Report (HTML)</button>
+            <button type="button" data-export="markdown">Markdown</button>
+            <button type="button" data-export="json">JSON</button>
+            <button type="button" id="copy">Copy CLI command</button>
+          </div>
+          <code id="command"></code>
+        </section>
+
+        <p class="note">Planning estimates from editable assumptions, not vendor quotes or benchmarks. Hardware figures are approximate datasheet values. API tiers are illustrative list prices.</p>
+      </div>
+    </main>
+  </div>
+  <div id="tip" role="tooltip" hidden></div>
+  <script src="/studio.js"></script>
+</body>
+</html>

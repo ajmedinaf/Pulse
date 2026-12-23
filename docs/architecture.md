@@ -1,6 +1,6 @@
 # Architecture
 
-One Cargo package. The library is the measurement engine; the executable supplies the CLI and TUI. The runtime has no datastore or external dependency beyond the chosen inference endpoint.
+One Cargo package. The library holds the measurement engine and the capacity planner; the executable supplies the CLI, TUI and studio. The runtime has no datastore or external dependency beyond the chosen inference endpoint.
 
 | Module | Responsibility |
 |---|---|
@@ -10,7 +10,8 @@ One Cargo package. The library is the measurement engine; the executable supplie
 | `scheduler`, `engine` | Warm up separately, fill and replenish bounded in-flight slots, cancel and drain unfinished requests, publish snapshots. |
 | `metrics` | Calculate nearest-rank percentiles and aggregate event-gap histograms, rates and coverage. |
 | `report` | Versioned JSON, CSV, Markdown, HTML, and descriptive comparison of saved runs. |
-| `main`, `terminal` | Parse commands, handle top-level cancellation, and draw the latest snapshot. |
+| `planner` | Pure capacity model (demand, VRAM, throughput, queueing, cost), SVG charts and exports. No I/O. See [capacity planning](capacity-planning.md). |
+| `cli` | Parse commands, one module per group; `studio` serves the planner on loopback; `terminal` draws the latest snapshot. |
 
 The engine accepts a scenario and a workload and emits a `Run`. The TUI consumes a Tokio watch channel, not the HTTP stream; slow frames therefore do not backpressure request workers. Each worker owns its current histogram; successful histograms are merged as requests complete. Nonessential response text is discarded after parsing. The measurement clock is monotonic. The timestamp is written separately in UTC.
 
