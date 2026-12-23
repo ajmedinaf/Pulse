@@ -39,7 +39,7 @@ button:active { background: var(--wash); }
 button:disabled { cursor: progress; color: var(--mute); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
-nav { display: flex; gap: var(--s6); overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: thin; }
+nav { display: flex; flex-wrap: wrap; column-gap: var(--s5); overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: thin; }
 nav button { flex: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: var(--s4) 0 var(--s3); color: var(--mute); }
 nav button:hover { color: var(--ink); border-bottom-color: var(--control); }
 nav button:active { background: none; }
@@ -140,6 +140,7 @@ code { display: block; margin-top: var(--s4); padding: var(--s4); background: va
   #details > section { margin-top: var(--s7); }
 }
 @media (max-width: 34rem) {
+  nav { flex-wrap: nowrap; }
   .options { grid-template-columns: minmax(0, 1fr); }
   .option.best { order: -1; }
   .option h3 { margin-top: var(--s3); }
