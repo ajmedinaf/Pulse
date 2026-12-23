@@ -7,6 +7,7 @@ pub mod fingerprint;
 pub mod html;
 pub mod metrics;
 pub mod mock;
+pub mod planner;
 pub mod protocol;
 pub mod providers;
 pub mod regression;

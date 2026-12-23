@@ -22,6 +22,8 @@ Run with no arguments for the start screen, `pulse --help` for the command list,
 | `pulse validate FILE` | Check evidence in benchmark or capacity JSON without rerunning. |
 | `pulse report FILE` | Render run JSON as HTML (default), CSV, Markdown, or portable JSON. |
 
+For capacity planning, `pulse plan` prints an estimate (`--scenario`, `--file`, `--set key=value`, `--calibrate`, `--format text|json|markdown|html`, `--figures DIR`, `--list`, `--params`) and `pulse studio` opens it in a browser (`--port`, `--no-open`). See [capacity planning](capacity-planning.md).
+
 ## Resolution and safety
 
 Reserved subcommands and aliases take precedence over a positional model. Set a colliding model name with `bench --model`. The two model forms are mutually exclusive. Explicit `--backend` and `--endpoint` override defaults; neither URL shape nor model name guesses a backend. Benchmarks use `/api/chat` on `127.0.0.1:11434` for Ollama or `/v1/chat/completions` on `127.0.0.1:8080` for OpenAI-compatible servers. An explicit `--endpoint` must include the complete path, which differs between inference and discovery. HTTP(S) URLs cannot contain userinfo, a query or a fragment. No connecting, downloading, or simulating happens when invoked without arguments.

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `pulse studio`: local visual capacity planner with six company scenarios.
+- `pulse plan`: cost, latency, VRAM and hosted-API comparison, with text, JSON, Markdown and HTML output and calibration from Pulse measurements.
+- Split the command-line code into `src/cli`; command behavior is unchanged.
+
 ## 1.3.1
 
 - Integración de 21 proveedores más.

@@ -1,6 +1,6 @@
-use crate::{
+use super::{
     AppResult,
-    capacity_cli::{self, CapacityArgs},
+    capacity::{self, CapacityArgs},
 };
 use pulse::{
     capacity::Slo,
@@ -114,14 +114,14 @@ pub async fn execute(path: &Path, dir: PathBuf, tui: bool) -> AppResult<u8> {
     if input.len() as u64 > MAX {
         return Err("study file exceeds 128 KiB".into());
     }
-    capacity_cli::execute(parse(&input, path, dir, tui)?).await
+    capacity::execute(parse(&input, path, dir, tui)?).await
 }
 #[cfg(test)]
 mod tests {
     #[test]
     fn rejects_schema_mismatches_and_unknown_keys() {
         use super::*;
-        let input = include_str!("../examples/capacity-demo.toml");
+        let input = include_str!("../../examples/capacity-demo.toml");
         let p = Path::new("examples/capacity-demo.toml");
         assert!(parse(input, p, PathBuf::from("output"), false).is_ok());
         assert!(

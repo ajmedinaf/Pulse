@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pulse Studio: LLM capacity planner</title>
+  <link rel="stylesheet" href="/studio.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <a class="skip" href="#headline">Skip to the recommendation</a>
+  <header class="masthead">
+    <p class="brand">
+      <svg aria-hidden="true" viewBox="0 0 32 20" width="28" height="18"><path d="M1 11h7l4-9 6 16 4-7h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Pulse Studio
+    </p>
+    <h1>What would it take to run an LLM for your company?</h1>
+    <p class="lede">Pick a situation and move the sliders. The recommendation updates as you go.</p>
+  </header>
+
+  <nav id="presets" aria-label="Scenarios"></nav>
+  <p id="blurb"></p>
+
+  <p id="error" role="alert" hidden></p>
+  <div class="layout">
+    <section id="verdict" class="result" aria-labelledby="headline" hidden>
+      <p class="eyebrow">Recommendation</p>
+      <div aria-live="polite" aria-atomic="true">
+        <h2 id="headline" tabindex="-1"></h2>
+        <p id="delta"></p>
+      </div>
+      <ul id="reasons"></ul>
+      <div id="options" class="options"></div>
+    </section>
+
+    <form id="controls" aria-label="Assumptions">
+      <h2 class="eyebrow">Your company</h2>
+      <div id="simple"></div>
+      <details id="advanced">
+        <summary>Technical parameters</summary>
+        <div id="expert"></div>
+      </details>
+    </form>
+
+    <main id="details" class="result" hidden>
+      <section aria-labelledby="charts-title">
+        <h2 id="charts-title">How it scales</h2>
+        <div id="charts" class="charts"></div>
+        <details id="data">
+          <summary>Chart data as a table</summary>
+          <div class="scroll" tabindex="0"><table id="scale"></table></div>
+        </details>
+      </section>
+
+      <section aria-labelledby="table-title">
+        <h2 id="table-title">Side by side</h2>
+        <div class="scroll" tabindex="0"><table id="comparison"></table></div>
+      </section>
+
+      <section aria-labelledby="limits-title">
+        <h2 id="limits-title">What limits you</h2>
+        <ul id="bottlenecks"></ul>
+        <details>
+          <summary>Show the calculations</summary>
+          <ol id="workings"></ol>
+        </details>
+      </section>
+
+      <section class="export" aria-labelledby="export-title">
+        <h2 id="export-title">Take it with you</h2>
+        <div class="buttons">
+          <button type="button" data-export="html">Report (HTML)</button>
+          <button type="button" data-export="markdown">Markdown</button>
+          <button type="button" data-export="json">JSON</button>
+          <button type="button" id="copy" aria-live="polite">Copy CLI command</button>
+        </div>
+        <code id="command"></code>
+      </section>
+
+      <p class="note">Planning estimates from editable assumptions, not vendor quotes or benchmarks. Hardware figures are approximate datasheet values. API tiers are illustrative list prices.</p>
+    </main>
+  </div>
+  <div id="tip" role="tooltip" hidden></div>
+  <script src="/studio.js"></script>
+</body>
+</html>

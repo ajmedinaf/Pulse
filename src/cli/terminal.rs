@@ -1,4 +1,4 @@
-use crate::AppResult;
+use super::AppResult;
 use crossterm::{
     event::{self, Event, KeyCode, KeyEventKind, KeyModifiers},
     execute,
