@@ -23,10 +23,12 @@
 
   <p id="error" role="alert" hidden></p>
   <div class="layout">
-    <section id="verdict" class="result" aria-live="polite" hidden>
+    <section id="verdict" class="result" aria-labelledby="headline" hidden>
       <p class="eyebrow">Recommendation</p>
-      <h2 id="headline" tabindex="-1"></h2>
-      <p id="delta"></p>
+      <div aria-live="polite" aria-atomic="true">
+        <h2 id="headline" tabindex="-1"></h2>
+        <p id="delta"></p>
+      </div>
       <ul id="reasons"></ul>
       <div id="options" class="options"></div>
     </section>
@@ -44,6 +46,10 @@
       <section aria-labelledby="charts-title">
         <h2 id="charts-title">How it scales</h2>
         <div id="charts" class="charts"></div>
+        <details id="data">
+          <summary>Chart data as a table</summary>
+          <div class="scroll" tabindex="0"><table id="scale"></table></div>
+        </details>
       </section>
 
       <section aria-labelledby="table-title">
@@ -66,7 +72,7 @@
           <button type="button" data-export="html">Report (HTML)</button>
           <button type="button" data-export="markdown">Markdown</button>
           <button type="button" data-export="json">JSON</button>
-          <button type="button" id="copy">Copy CLI command</button>
+          <button type="button" id="copy" aria-live="polite">Copy CLI command</button>
         </div>
         <code id="command"></code>
       </section>

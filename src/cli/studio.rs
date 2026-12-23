@@ -69,6 +69,24 @@ fn bad_request(message: String) -> Response {
 }
 
 /// The two options side by side, already formatted: the page only places them.
+/// Text alternative to the charts: the same points, already formatted.
+fn scale_table(plan: &planner::Plan) -> Vec<[String; 6]> {
+    let na = || "n/a".to_owned();
+    plan.scale
+        .iter()
+        .map(|s| {
+            [
+                planner::chart::count(s.users),
+                export::money(s.api_usd),
+                s.own_usd.map_or_else(na, export::money),
+                format!("{:.1}", s.api_concurrent),
+                s.own_concurrent.map_or_else(na, |v| format!("{v:.1}")),
+                s.gpus.map_or_else(na, |g| g.to_string()),
+            ]
+        })
+        .collect()
+}
+
 fn verdict(plan: &planner::Plan) -> serde_json::Value {
     let i = &plan.inputs;
     let money = export::money;
@@ -135,6 +153,7 @@ async fn calculate(Json(inputs): Json<Inputs>) -> Response {
     match planner::plan(&inputs) {
         Ok(plan) => Json(json!({
             "verdict": verdict(&plan),
+            "scale": scale_table(&plan),
             "comparison": export::comparison(&plan),
             "workings": export::workings(&plan),
             "command": export::command_line(&plan.inputs),

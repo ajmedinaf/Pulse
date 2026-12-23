@@ -67,10 +67,13 @@ function buildControls() {
       value: toSlider(c, inputs[c.key]),
     });
     fill(range);
+    // Announce the value, not the slider position.
+    range.setAttribute("aria-valuetext", c.show(inputs[c.key]));
     range.addEventListener("input", () => {
       fill(range);
       inputs[c.key] = fromSlider(c, range.value);
       out.textContent = c.show(inputs[c.key]);
+      range.setAttribute("aria-valuetext", out.textContent);
       const expert = $(`#expert [name="${c.key}"]`);
       if (expert) expert.value = inputs[c.key];
       update();
@@ -110,6 +113,7 @@ function buildControls() {
         range.value = toSlider(slider, inputs[key]);
         fill(range);
         range.parentElement.querySelector("output").textContent = slider.show(inputs[key]);
+        range.setAttribute("aria-valuetext", slider.show(inputs[key]));
       }
       update();
     });
@@ -158,14 +162,27 @@ function update(delay = 120) {
       problem = "Pulse Studio is not reachable. Is `pulse studio` still running?";
     }
     if (mine !== sequence) return;
-    $("#error").hidden = !problem;
-    $("#error").textContent = problem || "";
+    report(problem);
     for (const node of document.querySelectorAll(".result")) {
       node.classList.remove("stale");
       node.hidden = !data;
     }
     if (data) render(data);
   }, delay);
+}
+
+// Show a problem at the top and beside the technical field it names.
+function report(problem) {
+  $("#error").hidden = !problem;
+  $("#error").textContent = problem || "";
+  for (const node of document.querySelectorAll(".field-error")) node.remove();
+  for (const node of document.querySelectorAll("[aria-invalid]")) node.removeAttribute("aria-invalid");
+  const name = problem && EXPERT.map(([key]) => key).find((key) => new RegExp(`\\b${key}\\b`).test(problem));
+  const field = name && $(`#expert [name="${name}"]`);
+  if (!field) return;
+  $("#advanced").open = true;
+  field.setAttribute("aria-invalid", "true");
+  field.closest("label").append(el("span", { className: "field-error", textContent: problem }));
 }
 
 const list = (node, items) => node.replaceChildren(...items.map((textContent) => el("li", { textContent })));
@@ -181,7 +198,12 @@ function card(option, choice, months) {
     el("p", { className: "why", textContent: option.blocked || "" }));
 }
 
-function render({ plan, verdict, comparison, workings, command, charts }) {
+function render({ plan, verdict, comparison, workings, command, charts, scale }) {
+  $("#scale").replaceChildren(
+    el("caption", { textContent: "Monthly cost, requests in flight and GPUs by number of users" }),
+    el("tr", {}, ...["Users", "API", "Own GPUs", "API in flight", "Own in flight", "GPUs"].map((textContent) => el("th", { scope: "col", textContent }))),
+    ...scale.map((row) => el("tr", {}, ...row.map((textContent) => el("td", { textContent })))),
+  );
   $("#headline").textContent = plan.headline;
   $("#verdict").dataset.choice = plan.choice;
   $("#delta").textContent = verdict.delta || "";
@@ -214,8 +236,10 @@ document.addEventListener("pointermove", (event) => {
 for (const button of document.querySelectorAll("[data-export]")) {
   button.addEventListener("click", async () => {
     const format = button.dataset.export;
-    const response = await post(`/api/export?format=${format}`);
-    if (!response.ok) return;
+    button.disabled = true;
+    const response = await post(`/api/export?format=${format}`).catch(() => null);
+    button.disabled = false;
+    if (!response?.ok) return report(response ? await failure(response) : "Export failed: Pulse Studio is not reachable.");
     const link = el("a", { href: URL.createObjectURL(await response.blob()), download: `llm-plan.${format === "markdown" ? "md" : format}` });
     link.click();
     URL.revokeObjectURL(link.href);
@@ -223,8 +247,8 @@ for (const button of document.querySelectorAll("[data-export]")) {
 }
 
 $("#copy").addEventListener("click", async () => {
-  await navigator.clipboard.writeText($("#command").textContent);
-  $("#copy").textContent = "Copied";
+  const copied = await navigator.clipboard.writeText($("#command").textContent).then(() => true, () => false);
+  $("#copy").textContent = copied ? "Copied" : "Select the command to copy it";
   setTimeout(() => { $("#copy").textContent = "Copy CLI command"; }, 1500);
 });
 

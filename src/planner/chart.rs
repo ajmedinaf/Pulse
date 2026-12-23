@@ -4,21 +4,23 @@ use super::{Plan, export::money, hardware};
 use std::fmt::Write as _;
 
 pub const API_COLOR: &str = "#1f5fa8";
-pub const OWN_COLOR: &str = "#c4581b";
+pub const OWN_COLOR: &str = "#b04a10";
 const INK: &str = "#111827";
 const MUTE: &str = "#5b6472";
 const GRID: &str = "#eceef1";
 const AXIS: &str = "#c9ced6";
 const FONT: &str = "Inter,system-ui,-apple-system,'Segoe UI',sans-serif";
 
-const W: f64 = 420.0;
+const W: f64 = 360.0;
 const LEFT: f64 = 48.0;
 /// Room for the direct labels at the end of each line.
-const RIGHT: f64 = 80.0;
+const RIGHT: f64 = 82.0;
 
 struct Series<'a> {
     name: &'a str,
     color: &'a str,
+    /// Dashed lines keep series apart without relying on colour.
+    dash: bool,
     points: Vec<(f64, Option<f64>)>,
 }
 
@@ -86,7 +88,7 @@ fn nice_ceiling(v: f64) -> f64 {
 fn header(svg: &mut String, height: f64, title: &str, subtitle: &str) {
     let _ = write!(
         svg,
-        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {height}" width="{W}" height="{height}" role="img" aria-label="{t}" font-family="{FONT}" font-size="12.5"><rect width="{W}" height="{height}" fill="#ffffff"/><text x="4" y="18" font-size="14" font-weight="600" fill="{INK}">{t}</text><text x="4" y="36" fill="{MUTE}">{}</text>"##,
+        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {height}" width="{W}" height="{height}" role="img" aria-label="{t}" font-family="{FONT}" font-size="13"><rect width="{W}" height="{height}" fill="#ffffff"/><text x="4" y="18" font-size="14.5" font-weight="600" fill="{INK}">{t}</text><text x="4" y="36" fill="{MUTE}">{}</text>"##,
         escape(subtitle),
         t = escape(title)
     );
@@ -222,8 +224,13 @@ fn panel(svg: &mut String, c: &Panel) {
         }
         let _ = write!(
             svg,
-            r#"<path d="{path}" fill="none" stroke="{}" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"/>"#,
-            s.color
+            r#"<path d="{path}" fill="none" stroke="{}" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"{}/>"#,
+            s.color,
+            if s.dash {
+                r#" stroke-dasharray="7 5""#
+            } else {
+                ""
+            }
         );
         if let Some((x, y)) = last {
             let _ = write!(
@@ -379,6 +386,23 @@ fn vram_chart(plan: &Plan) -> Option<String> {
 fn document(height: f64, title: &str, subtitle: &str, panels: &[Panel]) -> String {
     let mut svg = String::new();
     header(&mut svg, height, title, subtitle);
+    let ends: Vec<String> = panels
+        .iter()
+        .flat_map(|p| p.series.iter().map(move |s| (p, s)))
+        .filter_map(|(p, s)| {
+            let first = s.points.iter().find_map(|&(x, y)| Some((x, y?)))?;
+            let last = s.points.iter().rev().find_map(|&(x, y)| Some((x, y?)))?;
+            Some(format!(
+                "{}: {} at {} to {} at {}.",
+                s.name,
+                (p.format_y)(first.1),
+                (p.format_x)(first.0),
+                (p.format_y)(last.1),
+                (p.format_x)(last.0)
+            ))
+        })
+        .collect();
+    let _ = write!(svg, "<desc>{}</desc>", escape(&ends.join(" ")));
     for p in panels {
         panel(&mut svg, p);
     }
@@ -412,11 +436,13 @@ fn cost_chart(plan: &Plan) -> String {
                 Series {
                     name: "API",
                     color: API_COLOR,
+                    dash: true,
                     points: scale.iter().map(|s| (s.users, Some(s.api_usd))).collect(),
                 },
                 Series {
                     name: "Own GPUs",
                     color: OWN_COLOR,
+                    dash: false,
                     points: scale.iter().map(|s| (s.users, s.own_usd)).collect(),
                 },
             ],
@@ -452,6 +478,7 @@ fn latency_chart(plan: &Plan) -> String {
     let mut series = vec![Series {
         name: "API",
         color: API_COLOR,
+        dash: true,
         points: scale
             .iter()
             .map(|s| (s.users, Some(plan.api.ttft_p95_s)))
@@ -461,6 +488,7 @@ fn latency_chart(plan: &Plan) -> String {
         series.push(Series {
             name: "Own GPUs",
             color: OWN_COLOR,
+            dash: false,
             points: scale
                 .iter()
                 .map(|s| (s.users, s.todays_fleet_ttft_s))
@@ -470,7 +498,7 @@ fn latency_chart(plan: &Plan) -> String {
     document(
         312.0,
         &title,
-        "Seconds to first word (p95), hardware sized for today",
+        "p95 seconds to first word, today's hardware (log x)",
         &[Panel {
             top: 76.0,
             bottom: 268.0,
@@ -524,11 +552,13 @@ fn growth_chart(plan: &Plan) -> String {
                 Series {
                     name: "API",
                     color: API_COLOR,
+                    dash: true,
                     points: points(&|m| Some(m.api_usd)),
                 },
                 Series {
                     name: "Own GPUs",
                     color: OWN_COLOR,
+                    dash: false,
                     points: points(&|m| m.own_usd),
                 },
             ],
@@ -575,6 +605,7 @@ fn concurrency_chart(plan: &Plan) -> String {
         Series {
             name: "API",
             color: API_COLOR,
+            dash: true,
             points: scale
                 .iter()
                 .map(|s| (s.users, Some(s.api_concurrent)))
@@ -583,12 +614,14 @@ fn concurrency_chart(plan: &Plan) -> String {
         Series {
             name: "Own GPUs",
             color: OWN_COLOR,
+            dash: false,
             points: scale.iter().map(|s| (s.users, s.own_concurrent)).collect(),
         },
     ];
     let gpus = vec![Series {
         name: "GPUs",
         color: OWN_COLOR,
+        dash: false,
         points: scale
             .iter()
             .map(|s| (s.users, s.gpus.map(f64::from)))
@@ -597,7 +630,7 @@ fn concurrency_chart(plan: &Plan) -> String {
     document(
         388.0,
         &title,
-        "Requests in flight at peak, and GPUs needed to serve them",
+        "Requests in flight and GPUs at peak (log x)",
         &[
             panel(76.0, 206.0, in_flight, None),
             panel(250.0, 340.0, gpus, Some("Users")),
