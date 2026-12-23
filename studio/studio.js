@@ -9,7 +9,6 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 const short = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
-const money = (v) => "$" + short.format(Math.round(v)).replace("K", "k");
 
 // Business controls. Logarithmic sliders move over orders of magnitude.
 const SIMPLE = [
@@ -67,7 +66,9 @@ function buildControls() {
       min: c.log ? 0 : c.min, max: c.log ? 1000 : c.max, step: c.step || 1,
       value: toSlider(c, inputs[c.key]),
     });
+    fill(range);
     range.addEventListener("input", () => {
+      fill(range);
       inputs[c.key] = fromSlider(c, range.value);
       out.textContent = c.show(inputs[c.key]);
       const expert = $(`#expert [name="${c.key}"]`);
@@ -107,6 +108,7 @@ function buildControls() {
       if (slider) {
         const range = $(`#simple [name="${key}"]`);
         range.value = toSlider(slider, inputs[key]);
+        fill(range);
         range.parentElement.querySelector("output").textContent = slider.show(inputs[key]);
       }
       update();
@@ -116,10 +118,18 @@ function buildControls() {
   }
 }
 
+// Paint the filled part of a slider track.
+const fill = (range) => range.style.setProperty("--fill", `${(100 * (range.value - range.min)) / (range.max - range.min)}%`);
+
 function selectPreset(preset) {
+  $("#blurb").textContent = preset.blurb;
   inputs = structuredClone(preset.inputs);
   for (const button of $("#presets").children) {
-    button.setAttribute("aria-pressed", String(button.dataset.id === preset.id));
+    const active = button.dataset.id === preset.id;
+    button.setAttribute("aria-pressed", String(active));
+    // Keep the chosen tab visible when the row scrolls, without moving the page.
+    const nav = button.parentElement;
+    if (active) nav.scrollLeft = button.offsetLeft - nav.offsetLeft - (nav.clientWidth - button.offsetWidth) / 2;
   }
   history.replaceState(null, "", `#${preset.id}`);
   buildControls();
@@ -135,7 +145,7 @@ async function failure(response) {
 
 function update(delay = 120) {
   clearTimeout(timer);
-  $("#result").classList.add("stale");
+  for (const node of document.querySelectorAll(".result")) node.classList.add("stale");
   timer = setTimeout(async () => {
     const mine = ++sequence;
     let data;
@@ -150,38 +160,40 @@ function update(delay = 120) {
     if (mine !== sequence) return;
     $("#error").hidden = !problem;
     $("#error").textContent = problem || "";
-    $("#result").classList.remove("stale");
-    $("#result").hidden = !data;
+    for (const node of document.querySelectorAll(".result")) {
+      node.classList.remove("stale");
+      node.hidden = !data;
+    }
     if (data) render(data);
   }, delay);
 }
 
-function tile(label, value, detail) {
-  return el("div", { className: "tile" }, el("span", { textContent: label }), el("b", { textContent: value }), el("small", { textContent: detail }));
-}
-
 const list = (node, items) => node.replaceChildren(...items.map((textContent) => el("li", { textContent })));
 
-function render({ plan, comparison, workings, command, charts }) {
-  $("#headline").textContent = plan.headline;
-  $(".verdict").dataset.choice = plan.choice;
-  list($("#reasons"), plan.reasons);
+function card(option, choice, months) {
+  const best = option.key === choice;
+  const badge = best ? "Recommended" : option.blocked ? "Not viable" : "Alternative";
+  return el("article", { className: `option ${option.key}${best ? " best" : ""}${option.blocked ? " blocked" : ""}` },
+    el("p", { className: "badge", textContent: badge }),
+    el("h3", {}, option.name, el("span", { textContent: option.tag })),
+    el("p", { className: "total" }, el("b", { textContent: option.total }), ` over ${months} months`),
+    el("dl", {}, ...option.rows.flatMap(([term, value]) => [el("dt", { textContent: term }), el("dd", { textContent: value })])),
+    el("p", { className: "why", textContent: option.blocked || "" }));
+}
 
-  const own = plan.choice === "on_prem" ? plan.on_prem : null;
-  $("#tiles").replaceChildren(
-    tile("Cost per month, today", plan.choice === "neither" ? "n/a" : money(own ? own.cost.total_usd : plan.api.monthly_usd),
-      own ? `plus ${money(own.cost.capex_usd)} hardware upfront` : "pay per use, nothing upfront"),
-    tile("First word appears in", plan.choice === "neither" ? "n/a" : `${(own ? own.ttft_p95_s : plan.api.ttft_p95_s).toFixed(1)}s`, "19 of 20 requests are faster"),
-    tile("Busiest moment", `${Math.ceil(own ? own.concurrent_requests : plan.api.concurrent_requests)}`, "requests being answered at once"),
-    tile("Hardware", own ? `${own.gpus} GPU${own.gpus > 1 ? "s" : ""}` : "None", own ? own.gpu.label : plan.api.tier.label),
-  );
+function render({ plan, verdict, comparison, workings, command, charts }) {
+  $("#headline").textContent = plan.headline;
+  $("#verdict").dataset.choice = plan.choice;
+  $("#delta").textContent = verdict.delta || "";
+  list($("#reasons"), plan.reasons);
+  $("#options").replaceChildren(...verdict.options.map((o) => card(o, plan.choice, verdict.months)));
 
   $("#comparison").replaceChildren(
-    el("tr", {}, el("th"), el("th", { textContent: "Hosted API" }), el("th", { textContent: "Own GPUs" })),
+    el("tr", {}, el("th"), el("th", { scope: "col", textContent: "Hosted API" }), el("th", { scope: "col", textContent: "Own GPUs" })),
     ...comparison.map((row) => el("tr", {}, ...row.map((textContent) => el("td", { textContent })))),
   );
   // Chart markup is generated and escaped by the local Pulse server.
-  $("#charts").replaceChildren(...charts.map((c) => el("figure", { innerHTML: c.svg })));
+  $("#charts").replaceChildren(...charts.map((c) => el("figure", { className: c.id, innerHTML: c.svg })));
   for (const title of document.querySelectorAll("#charts title")) title.remove();
 
   list($("#bottlenecks"), plan.bottlenecks.length ? plan.bottlenecks : ["Nothing significant at this scale."]);

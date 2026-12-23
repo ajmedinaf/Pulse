@@ -1,3 +1,5 @@
+![Pulse: API or your own GPUs? Cost, latency and capacity planning for company LLMs](docs/media/banner.svg)
+
 # Pulse
 
 **What would it take to run an LLM for your company?** Pulse turns headcount and usage into cost, latency, concurrency, GPU memory and a clear recommendation: hosted API or your own GPUs.
@@ -6,7 +8,7 @@ Business users move sliders; engineers edit every assumption, export the plan, a
 [![CI](https://github.com/ajmedinaf/Pulse/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ajmedinaf/Pulse/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-![Pulse Studio recommending owned GPUs for a back-office workload, with cost, latency and hardware compared against a hosted API](docs/media/studio.png)
+![Pulse Studio recommending owned GPUs for a back-office workload, with both options compared side by side](docs/media/studio.png)
 
 ## Quick start
 
@@ -36,15 +38,19 @@ cargo run --release -- plan --format html -o plan.html
 
 ## What the figures show
 
-Three million short classifications a day ([`back-office`](src/planner/presets.rs)): below a few thousand users the API is cheaper, above that owned GPUs win.
+Three million short classifications a day ([`back-office`](src/planner/presets.rs)). Each chart's title states its finding.
 
-![Monthly cost by number of users](docs/media/plan/cost.svg)
+<p>
+  <img src="docs/media/plan/cost.svg" width="49%" align="top" alt="Monthly cost by number of users: owning gets cheaper than the API past the break-even point">
+  <img src="docs/media/plan/concurrency.svg" width="49%" align="top" alt="Requests in flight at peak and GPUs needed, by number of users">
+</p>
 
 For the 500-person internal assistant, this is where hardware bought for today stops meeting its latency objective:
 
-![Time to first word when demand outgrows today's hardware](docs/media/plan/saturation.svg)
-
-![GPU memory split between weights, KV cache and headroom](docs/media/plan/vram.svg)
+<p>
+  <img src="docs/media/plan/saturation.svg" width="49%" align="top" alt="Time to first word rises sharply when demand outgrows today's GPUs">
+  <img src="docs/media/plan/vram.svg" width="49%" align="top" alt="GPU memory split between model weights, KV cache, runtime and headroom">
+</p>
 
 | Scenario | Recommendation | Why |
 |---|---|---|

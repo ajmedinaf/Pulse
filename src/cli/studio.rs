@@ -68,9 +68,73 @@ fn bad_request(message: String) -> Response {
     (StatusCode::BAD_REQUEST, Json(json!({ "error": message }))).into_response()
 }
 
+/// The two options side by side, already formatted: the page only places them.
+fn verdict(plan: &planner::Plan) -> serde_json::Value {
+    let i = &plan.inputs;
+    let money = export::money;
+    let months = i.horizon_months;
+    let own = plan.on_prem.as_ref();
+    let api_blocked = if i.data_must_stay {
+        Some("Ruled out: data must stay in house")
+    } else if !plan.api.meets_objectives {
+        Some("Misses the speed objective")
+    } else {
+        None
+    };
+    let own_blocked = match own {
+        Some(o) if o.meets_objectives => None,
+        _ => Some("Cannot meet the objectives"),
+    };
+    let delta = match plan.horizon_own_usd {
+        Some(total) if api_blocked.is_none() && own_blocked.is_none() => {
+            let (name, gap) = if total < plan.horizon_api_usd {
+                ("Own GPUs cost", plan.horizon_api_usd - total)
+            } else {
+                ("The API costs", total - plan.horizon_api_usd)
+            };
+            Some(format!("{name} {} less over {months} months", money(gap)))
+        }
+        _ => None,
+    };
+    let row = |label: &str, value: String| json!([label, value]);
+    json!({
+        "delta": delta,
+        "months": months,
+        "options": [
+            {
+                "key": "api",
+                "name": "Hosted API",
+                "tag": "Pay per use",
+                "blocked": api_blocked,
+                "total": money(plan.horizon_api_usd),
+                "rows": [
+                    row("Per month today", money(plan.api.monthly_usd)),
+                    row("Upfront", money(0.0)),
+                    row("First word (p95)", format!("{:.1}s", plan.api.ttft_p95_s)),
+                    row("Runs on", plan.api.tier.label.into()),
+                ],
+            },
+            {
+                "key": "on_prem",
+                "name": "Own GPUs",
+                "tag": "On-premise",
+                "blocked": own_blocked,
+                "total": plan.horizon_own_usd.map_or_else(|| "n/a".into(), money),
+                "rows": [
+                    row("Per month today", own.map_or_else(|| "n/a".into(), |o| money(o.cost.total_usd))),
+                    row("Upfront", own.map_or_else(|| "n/a".into(), |o| money(o.cost.capex_usd))),
+                    row("First word (p95)", own.map_or_else(|| "n/a".into(), |o| format!("{:.1}s", o.ttft_p95_s))),
+                    row("Runs on", own.map_or_else(|| "n/a".into(), |o| format!("{} x {}", o.gpus, o.gpu.label))),
+                ],
+            },
+        ],
+    })
+}
+
 async fn calculate(Json(inputs): Json<Inputs>) -> Response {
     match planner::plan(&inputs) {
         Ok(plan) => Json(json!({
+            "verdict": verdict(&plan),
             "comparison": export::comparison(&plan),
             "workings": export::workings(&plan),
             "command": export::command_line(&plan.inputs),

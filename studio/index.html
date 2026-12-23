@@ -8,16 +8,31 @@
   <link rel="icon" href="data:,">
 </head>
 <body>
-  <header>
-    <p class="brand">Pulse Studio</p>
+  <a class="skip" href="#headline">Skip to the recommendation</a>
+  <header class="masthead">
+    <p class="brand">
+      <svg aria-hidden="true" viewBox="0 0 32 20" width="28" height="18"><path d="M1 11h7l4-9 6 16 4-7h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Pulse Studio
+    </p>
     <h1>What would it take to run an LLM for your company?</h1>
-    <p class="lede">Pick a situation, move the sliders. Cost, speed, hardware and a recommendation update as you go.</p>
+    <p class="lede">Pick a situation and move the sliders. The recommendation updates as you go.</p>
   </header>
 
   <nav id="presets" aria-label="Scenarios"></nav>
+  <p id="blurb"></p>
 
+  <p id="error" role="alert" hidden></p>
   <div class="layout">
+    <section id="verdict" class="result" aria-live="polite" hidden>
+      <p class="eyebrow">Recommendation</p>
+      <h2 id="headline" tabindex="-1"></h2>
+      <p id="delta"></p>
+      <ul id="reasons"></ul>
+      <div id="options" class="options"></div>
+    </section>
+
     <form id="controls" aria-label="Assumptions">
+      <h2 class="eyebrow">Your company</h2>
       <div id="simple"></div>
       <details id="advanced">
         <summary>Technical parameters</summary>
@@ -25,47 +40,38 @@
       </details>
     </form>
 
-    <main aria-live="polite">
-      <p id="error" role="alert" hidden></p>
-      <div id="result" hidden>
-        <section class="verdict">
-          <p class="eyebrow">Recommendation</p>
-          <h2 id="headline"></h2>
-          <ul id="reasons"></ul>
-        </section>
-
-        <div id="tiles" class="tiles"></div>
-
-        <section>
-          <h3>Hosted API or your own GPUs</h3>
-          <div class="scroll"><table id="comparison"></table></div>
-        </section>
-
+    <main id="details" class="result" hidden>
+      <section aria-labelledby="charts-title">
+        <h2 id="charts-title">How it scales</h2>
         <div id="charts" class="charts"></div>
+      </section>
 
-        <section>
-          <h3>What limits you</h3>
-          <ul id="bottlenecks"></ul>
-        </section>
+      <section aria-labelledby="table-title">
+        <h2 id="table-title">Side by side</h2>
+        <div class="scroll" tabindex="0"><table id="comparison"></table></div>
+      </section>
 
+      <section aria-labelledby="limits-title">
+        <h2 id="limits-title">What limits you</h2>
+        <ul id="bottlenecks"></ul>
         <details>
           <summary>Show the calculations</summary>
           <ol id="workings"></ol>
         </details>
+      </section>
 
-        <section class="export">
-          <h3>Take it with you</h3>
-          <div class="buttons">
-            <button type="button" data-export="html">Report (HTML)</button>
-            <button type="button" data-export="markdown">Markdown</button>
-            <button type="button" data-export="json">JSON</button>
-            <button type="button" id="copy">Copy CLI command</button>
-          </div>
-          <code id="command"></code>
-        </section>
+      <section class="export" aria-labelledby="export-title">
+        <h2 id="export-title">Take it with you</h2>
+        <div class="buttons">
+          <button type="button" data-export="html">Report (HTML)</button>
+          <button type="button" data-export="markdown">Markdown</button>
+          <button type="button" data-export="json">JSON</button>
+          <button type="button" id="copy">Copy CLI command</button>
+        </div>
+        <code id="command"></code>
+      </section>
 
-        <p class="note">Planning estimates from editable assumptions, not vendor quotes or benchmarks. Hardware figures are approximate datasheet values. API tiers are illustrative list prices.</p>
-      </div>
+      <p class="note">Planning estimates from editable assumptions, not vendor quotes or benchmarks. Hardware figures are approximate datasheet values. API tiers are illustrative list prices.</p>
     </main>
   </div>
   <div id="tip" role="tooltip" hidden></div>

@@ -3,34 +3,38 @@
 use super::{Plan, export::money, hardware};
 use std::fmt::Write as _;
 
-pub const API_COLOR: &str = "#257de0";
-pub const OWN_COLOR: &str = "#f47230";
-const INK: &str = "#191919";
-const MUTE: &str = "#666666";
-const GRID: &str = "#e8e8e8";
-const FONT: &str = "system-ui,-apple-system,'Segoe UI',sans-serif";
+pub const API_COLOR: &str = "#1f5fa8";
+pub const OWN_COLOR: &str = "#c4581b";
+const INK: &str = "#111827";
+const MUTE: &str = "#5b6472";
+const GRID: &str = "#eceef1";
+const AXIS: &str = "#c9ced6";
+const FONT: &str = "Inter,system-ui,-apple-system,'Segoe UI',sans-serif";
 
-const W: f64 = 500.0;
-const H: f64 = 330.0;
-const LEFT: f64 = 64.0;
-const RIGHT: f64 = 24.0;
-const TOP: f64 = 74.0;
-const BOTTOM: f64 = 46.0;
+const W: f64 = 420.0;
+const LEFT: f64 = 48.0;
+/// Room for the direct labels at the end of each line.
+const RIGHT: f64 = 80.0;
 
 struct Series<'a> {
     name: &'a str,
     color: &'a str,
     points: Vec<(f64, Option<f64>)>,
-    dashed: bool,
 }
 
-struct Line<'a> {
-    title: &'a str,
-    x_label: &'a str,
-    log_x: bool,
+/// One plot area. Charts with two measures stack two panels; never two y-axes.
+struct Panel<'a> {
+    top: f64,
+    bottom: f64,
     series: Vec<Series<'a>>,
-    marker: Option<(f64, &'a str)>,
+    marker: Option<f64>,
+    /// Print each series value where it crosses the marker.
+    marker_values: bool,
     threshold: Option<(f64, String)>,
+    /// An annotated point, such as the break-even.
+    callout: Option<(f64, f64, String)>,
+    log_x: bool,
+    x_label: Option<&'a str>,
     format_x: fn(f64) -> String,
     format_y: fn(f64) -> String,
 }
@@ -78,34 +82,34 @@ fn nice_ceiling(v: f64) -> f64 {
         .unwrap_or(10.0 * magnitude)
 }
 
-fn header(svg: &mut String, height: f64, title: &str) {
+/// Opens the document. The title states the finding, the subtitle the measure.
+fn header(svg: &mut String, height: f64, title: &str, subtitle: &str) {
     let _ = write!(
         svg,
-        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {height}" width="{W}" height="{height}" role="img" aria-label="{t}" font-family="{FONT}" font-size="13"><rect width="{W}" height="{height}" fill="#ffffff"/><text x="16" y="26" font-size="15" font-weight="600" fill="{INK}">{t}</text>"##,
+        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {height}" width="{W}" height="{height}" role="img" aria-label="{t}" font-family="{FONT}" font-size="12.5"><rect width="{W}" height="{height}" fill="#ffffff"/><text x="4" y="18" font-size="14" font-weight="600" fill="{INK}">{t}</text><text x="4" y="36" fill="{MUTE}">{}</text>"##,
+        escape(subtitle),
         t = escape(title)
     );
 }
 
-fn legend(svg: &mut String, items: &[(&str, &str, bool)]) {
-    let mut x = 16.0;
-    for &(name, color, dashed) in items {
-        let dash = if dashed {
-            r#" stroke-dasharray="5 4""#
-        } else {
-            ""
-        };
-        let _ = write!(
-            svg,
-            r#"<line x1="{x}" x2="{}" y1="47" y2="47" stroke="{color}" stroke-width="3"{dash}/><text x="{}" y="51" fill="{MUTE}">{}</text>"#,
-            x + 18.0,
-            x + 24.0,
-            escape(name)
-        );
-        x += 24.0 + name.len() as f64 * 7.0 + 18.0;
+fn text(svg: &mut String, x: f64, y: f64, anchor: &str, fill: &str, content: &str) {
+    // A white halo keeps annotations legible where they cross a line.
+    let _ = write!(
+        svg,
+        r##"<text x="{x:.1}" y="{y:.1}" text-anchor="{anchor}" fill="{fill}" stroke="#ffffff" stroke-width="3" paint-order="stroke">{}</text>"##,
+        escape(content)
+    );
+}
+
+/// Push labels apart vertically so none overlap.
+fn spread(labels: &mut [(f64, usize)], gap: f64) {
+    labels.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for k in 1..labels.len() {
+        labels[k].0 = labels[k].0.max(labels[k - 1].0 + gap);
     }
 }
 
-fn line_chart(c: &Line) -> String {
+fn panel(svg: &mut String, c: &Panel) {
     let xs: Vec<f64> = c
         .series
         .iter()
@@ -128,94 +132,80 @@ fn line_chart(c: &Line) -> String {
         Some((t, _)) => nice_ceiling(data_max.min(t * 3.0).max(t * 1.25)),
         None => nice_ceiling(data_max),
     };
+    let right = W - RIGHT;
     let px = |v: f64| {
         let f = if c.log_x {
             (v.ln() - x_min.ln()) / (x_max.ln() - x_min.ln())
         } else {
             (v - x_min) / (x_max - x_min)
         };
-        LEFT + f * (W - LEFT - RIGHT)
+        LEFT + f * (right - LEFT)
     };
-    let py = |v: f64| H - BOTTOM - (v / y_max).min(1.0) * (H - TOP - BOTTOM);
+    let py = |v: f64| c.bottom - (v / y_max).min(1.0) * (c.bottom - c.top);
+    let visible = |y: Option<f64>| y.filter(|y| *y <= y_max * 1.0001);
 
-    let mut svg = String::new();
-    header(&mut svg, H, c.title);
-    let items: Vec<_> = c
-        .series
-        .iter()
-        .map(|s| (s.name, s.color, s.dashed))
-        .collect();
-    legend(&mut svg, &items);
-    for k in 0..=4 {
-        let v = y_max * f64::from(k) / 4.0;
+    for k in 0..=2 {
+        let v = y_max * f64::from(k) / 2.0;
         let y = py(v);
+        let stroke = if k == 0 { AXIS } else { GRID };
         let _ = write!(
             svg,
-            r#"<line x1="{LEFT}" x2="{}" y1="{y:.1}" y2="{y:.1}" stroke="{GRID}"/><text x="{}" y="{:.1}" text-anchor="end" fill="{MUTE}">{}</text>"#,
-            W - RIGHT,
-            LEFT - 8.0,
-            y + 4.0,
-            (c.format_y)(v)
+            r#"<line x1="{LEFT}" x2="{right}" y1="{y:.1}" y2="{y:.1}" stroke="{stroke}"/>"#
         );
+        text(svg, LEFT - 8.0, y + 4.0, "end", MUTE, &(c.format_y)(v));
     }
-    let ticks: Vec<f64> = if c.log_x {
-        (0..8)
-            .flat_map(|e| [1.0, 3.0].map(|m| m * 10f64.powi(e)))
-            .filter(|&v| v >= x_min && v <= x_max)
-            .collect()
-    } else {
-        (0..=6)
-            .map(|k| (x_min + (x_max - x_min) * f64::from(k) / 6.0).round())
-            .collect()
-    };
-    for v in ticks {
-        let _ = write!(
-            svg,
-            r#"<text x="{:.1}" y="{}" text-anchor="middle" fill="{MUTE}">{}</text>"#,
-            px(v),
-            H - BOTTOM + 18.0,
-            (c.format_x)(v)
-        );
+    if let Some(label) = c.x_label {
+        let ticks: Vec<f64> = if c.log_x {
+            (0..8)
+                .flat_map(|e| [1.0, 3.0].map(|m| m * 10f64.powi(e)))
+                .filter(|&v| v >= x_min && v <= x_max)
+                .collect()
+        } else {
+            (0..=4)
+                .map(|k| (x_min + (x_max - x_min) * f64::from(k) / 4.0).round())
+                .collect()
+        };
+        for v in ticks {
+            text(
+                svg,
+                px(v),
+                c.bottom + 17.0,
+                "middle",
+                MUTE,
+                &(c.format_x)(v),
+            );
+        }
+        text(svg, right, c.bottom + 34.0, "end", MUTE, label);
     }
-    let _ = write!(
-        svg,
-        r#"<text x="{}" y="{}" text-anchor="middle" fill="{MUTE}">{}</text>"#,
-        (LEFT + W - RIGHT) / 2.0,
-        H - 8.0,
-        escape(c.x_label)
-    );
     if let Some((value, label)) = &c.threshold {
         let y = py(*value);
         let _ = write!(
             svg,
-            r#"<line x1="{LEFT}" x2="{x2}" y1="{y:.1}" y2="{y:.1}" stroke="{MUTE}" stroke-dasharray="2 3"/><text x="{x2}" y="{:.1}" text-anchor="end" fill="{MUTE}">{}</text>"#,
-            y - 5.0,
-            escape(label),
-            x2 = W - RIGHT
+            r#"<line x1="{LEFT}" x2="{right}" y1="{y:.1}" y2="{y:.1}" stroke="{INK}" stroke-opacity=".45" stroke-dasharray="3 3"/>"#
         );
+        text(svg, LEFT + 6.0, y - 6.0, "start", MUTE, label);
     }
-    if let Some((value, label)) = c.marker
-        && value >= x_min
-        && value <= x_max
-    {
+    let marker = c.marker.filter(|v| *v >= x_min && *v <= x_max);
+    if let Some(value) = marker {
         let x = px(value);
-        let anchor = if x > W - 120.0 { "end" } else { "start" };
-        let dx = if anchor == "end" { -5.0 } else { 5.0 };
         let _ = write!(
             svg,
-            r#"<line x1="{x:.1}" x2="{x:.1}" y1="{TOP}" y2="{}" stroke="{INK}" stroke-opacity=".35"/><text x="{:.1}" y="{}" text-anchor="{anchor}" fill="{INK}">{}</text>"#,
-            H - BOTTOM,
-            x + dx,
-            TOP - 5.0,
-            escape(label)
+            r#"<line x1="{x:.1}" x2="{x:.1}" y1="{:.1}" y2="{:.1}" stroke="{AXIS}"/>"#,
+            c.top - 4.0,
+            c.bottom
         );
+        text(svg, x, c.top - 8.0, "middle", MUTE, "Today");
     }
-    for s in &c.series {
+
+    let mut ends = Vec::new();
+    let mut crossings = Vec::new();
+    for (index, s) in c.series.iter().enumerate() {
         let mut path = String::new();
         let mut drawing = false;
+        let mut last = None;
         for &(x, y) in &s.points {
-            // Points far above the plot are dropped rather than clamped flat.
-            match y.filter(|y| *y <= y_max * 1.0001) {
+            // Points above the plot are dropped rather than clamped flat.
+            match visible(y) {
                 Some(y) => {
                     let _ = write!(
                         path,
@@ -225,28 +215,106 @@ fn line_chart(c: &Line) -> String {
                         py(y)
                     );
                     drawing = true;
+                    last = Some((px(x), py(y)));
                 }
                 None => drawing = false,
             }
         }
-        let dash = if s.dashed {
-            r#" stroke-dasharray="5 4""#
-        } else {
-            ""
-        };
         let _ = write!(
             svg,
-            r#"<path d="{path}" fill="none" stroke="{}" stroke-width="2" stroke-linejoin="round"{dash}/>"#,
+            r#"<path d="{path}" fill="none" stroke="{}" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"/>"#,
             s.color
         );
+        if let Some((x, y)) = last {
+            let _ = write!(
+                svg,
+                r#"<circle cx="{x:.1}" cy="{y:.1}" r="3" fill="{}"/>"#,
+                s.color
+            );
+            ends.push((y, index));
+        }
+        // The plotted point closest to today carries the printed value.
+        let near = marker.and_then(|m| {
+            s.points
+                .iter()
+                .filter_map(|&(x, y)| Some((x, visible(y)?)))
+                .min_by(|a, b| (a.0 / m).ln().abs().total_cmp(&(b.0 / m).ln().abs()))
+                .filter(|&(x, _)| (x / m).ln().abs() < 0.2)
+        });
+        if let (true, Some(m), Some((_, y))) = (c.marker_values, marker, near) {
+            let _ = write!(
+                svg,
+                r##"<circle cx="{:.1}" cy="{:.1}" r="3.5" fill="{}" stroke="#ffffff" stroke-width="1.5"/>"##,
+                px(m),
+                py(y),
+                s.color
+            );
+            crossings.push((py(y) - 6.0, index, px(m), y));
+        }
+    }
+
+    // Values at today, left of the marker line.
+    let mut order: Vec<_> = crossings
+        .iter()
+        .enumerate()
+        .map(|(k, v)| (v.0, k))
+        .collect();
+    spread(&mut order, 14.0);
+    // Keep the lowest label above the axis.
+    let overflow = order
+        .last()
+        .map_or(0.0, |l| (l.0 - (c.bottom - 5.0)).max(0.0));
+    for (y, k) in order {
+        let (_, index, x, value) = crossings[k];
+        text(
+            svg,
+            x + 7.0,
+            y - overflow - 6.0,
+            "start",
+            c.series[index].color,
+            &(c.format_y)(value),
+        );
+    }
+
+    spread(&mut ends, 15.0);
+    let overflow = ends.last().map_or(0.0, |l| (l.0 - c.bottom).max(0.0));
+    for (y, index) in ends {
+        let s = &c.series[index];
+        // A line that leaves the plot early is labelled where it stops.
+        let end_x = s
+            .points
+            .iter()
+            .rev()
+            .find_map(|&(x, v)| visible(v).map(|_| px(x)))
+            .unwrap_or(right);
+        text(svg, end_x + 8.0, y - overflow + 4.0, "start", INK, s.name);
+    }
+
+    if let Some((x, y, label)) = &c.callout
+        && *x >= x_min
+        && *x <= x_max
+    {
+        let (cx, cy) = (px(*x), py(*y));
+        let _ = write!(
+            svg,
+            r##"<circle cx="{cx:.1}" cy="{cy:.1}" r="5" fill="#ffffff" stroke="{INK}" stroke-width="1.5"/><line x1="{cx:.1}" x2="{cx:.1}" y1="{:.1}" y2="{:.1}" stroke="{INK}" stroke-width="1"/>"##,
+            cy - 6.0,
+            cy - 58.0
+        );
+        // Anchored leftwards so it stays clear of the values at today.
+        text(svg, cx + 4.0, cy - 64.0, "end", INK, label);
+    }
+
+    // Invisible hover targets go last so they sit above everything.
+    for s in &c.series {
         for &(x, y) in &s.points {
-            if let Some(y) = y.filter(|y| *y <= y_max * 1.0001) {
+            if let Some(y) = visible(y) {
                 let tip = escape(&format!(
                     "{}: {} at {} {}",
                     s.name,
                     (c.format_y)(y),
                     (c.format_x)(x),
-                    c.x_label.to_lowercase()
+                    c.x_label.unwrap_or("users").to_lowercase()
                 ));
                 let _ = write!(
                     svg,
@@ -257,8 +325,6 @@ fn line_chart(c: &Line) -> String {
             }
         }
     }
-    svg.push_str("</svg>");
-    svg
 }
 
 fn vram_chart(plan: &Plan) -> Option<String> {
@@ -268,23 +334,28 @@ fn vram_chart(plan: &Plan) -> Option<String> {
     let kv = f64::from(r.batch.min(r.kv_slots)) * r.kv_gb_per_sequence;
     let overhead = f64::from(r.gpus) * hardware::OVERHEAD_GB;
     let free = (total - r.weights_gb - kv - overhead).max(0.0);
+    // One hue from dark to light: parts of one whole.
     let parts = [
-        ("Model weights", r.weights_gb, "#257de0"),
-        ("KV cache at batch size", kv, "#00b894"),
-        ("Runtime", overhead, "#6a4ce2"),
-        ("Free headroom", free, "#dcdcdc"),
+        ("Model weights", r.weights_gb, "#1e293b"),
+        ("KV cache at batch", kv, "#64748b"),
+        ("Runtime", overhead, "#a3afc0"),
+        ("Free headroom", free, "#e5e8ed"),
     ];
-    let title = format!("GPU memory per model copy: {} x {}", r.gpus, p.gpu.label);
     let mut svg = String::new();
-    header(&mut svg, 152.0, &title);
-    let mut x = 16.0;
+    header(
+        &mut svg,
+        132.0,
+        &format!("{:.0} of {total:.0} GB in use per model copy", total - free),
+        &format!("GPU memory, {} x {}", r.gpus, p.gpu.label),
+    );
+    let mut x = 4.0;
     for (name, gb, color) in parts {
-        let width = gb / total * (W - 32.0);
+        let width = gb / total * (W - 8.0);
         if width >= 2.0 {
             let tip = escape(&format!("{name}: {gb:.1} GB of {total:.0} GB"));
             let _ = write!(
                 svg,
-                r#"<rect x="{x:.1}" y="46" width="{:.1}" height="26" rx="3" fill="{color}" data-tip="{tip}"><title>{tip}</title></rect>"#,
+                r#"<rect x="{x:.1}" y="50" width="{:.1}" height="28" rx="2" fill="{color}" data-tip="{tip}"><title>{tip}</title></rect>"#,
                 width - 2.0
             );
         }
@@ -292,11 +363,11 @@ fn vram_chart(plan: &Plan) -> Option<String> {
     }
     // Two columns, so long labels never run off the edge.
     for (k, (name, gb, color)) in parts.into_iter().enumerate() {
-        let x = if k % 2 == 0 { 16.0 } else { W / 2.0 + 8.0 };
-        let y = if k < 2 { 100.0 } else { 122.0 };
+        let x = if k % 2 == 0 { 4.0 } else { W / 2.0 };
+        let y = if k < 2 { 94.0 } else { 114.0 };
         let _ = write!(
             svg,
-            r#"<rect x="{x}" y="{y}" width="10" height="10" rx="2" fill="{color}"/><text x="{}" y="{}" fill="{MUTE}">{name} {gb:.1} GB</text>"#,
+            r#"<rect x="{x}" y="{y}" width="10" height="10" rx="2" fill="{color}"/><text x="{}" y="{}" fill="{MUTE}">{name} <tspan fill="{INK}" font-weight="600">{gb:.1} GB</tspan></text>"#,
             x + 16.0,
             y + 9.0
         );
@@ -305,126 +376,252 @@ fn vram_chart(plan: &Plan) -> Option<String> {
     Some(svg)
 }
 
-pub fn charts(plan: &Plan) -> Vec<Chart> {
-    let users = plan.inputs.users;
-    let api = |name, points| Series {
-        name,
-        color: API_COLOR,
-        points,
-        dashed: false,
-    };
-    let own = |name, points| Series {
-        name,
-        color: OWN_COLOR,
-        points,
-        dashed: false,
-    };
+fn document(height: f64, title: &str, subtitle: &str, panels: &[Panel]) -> String {
+    let mut svg = String::new();
+    header(&mut svg, height, title, subtitle);
+    for p in panels {
+        panel(&mut svg, p);
+    }
+    svg.push_str("</svg>");
+    svg
+}
+
+fn cost_chart(plan: &Plan) -> String {
     let scale = &plan.scale;
-    let cost = line_chart(&Line {
-        title: "Monthly cost as adoption grows",
-        x_label: "Users",
-        log_x: true,
-        series: vec![
-            api(
-                "Hosted API",
-                scale.iter().map(|s| (s.users, Some(s.api_usd))).collect(),
-            ),
-            own(
-                "Own GPUs",
-                scale.iter().map(|s| (s.users, s.own_usd)).collect(),
-            ),
-        ],
-        marker: Some((users, "Today")),
-        threshold: None,
-        format_x: count,
-        format_y: money,
-    });
-    let mut latency_series = vec![api(
-        "Hosted API (assumed)",
-        scale
+    let cheaper = |s: &&super::ScalePoint| s.own_usd.is_some_and(|own| own <= s.api_usd);
+    let wins = scale.iter().filter(cheaper).count();
+    let crossing = (wins > 0 && wins < scale.len())
+        .then(|| scale.iter().find(cheaper))
+        .flatten()
+        .map(|s| (s.users, s.api_usd));
+    let title = match (crossing, wins) {
+        (Some((users, _)), _) => {
+            format!("Owning gets cheaper from about {} users", count(users))
+        }
+        (None, 0) => "The API stays cheaper across this range".into(),
+        _ => "Owning is cheaper across this range".into(),
+    };
+    document(
+        312.0,
+        &title,
+        "Monthly cost by number of users (log scale)",
+        &[Panel {
+            top: 76.0,
+            bottom: 268.0,
+            series: vec![
+                Series {
+                    name: "API",
+                    color: API_COLOR,
+                    points: scale.iter().map(|s| (s.users, Some(s.api_usd))).collect(),
+                },
+                Series {
+                    name: "Own GPUs",
+                    color: OWN_COLOR,
+                    points: scale.iter().map(|s| (s.users, s.own_usd)).collect(),
+                },
+            ],
+            marker: Some(plan.inputs.users),
+            marker_values: true,
+            threshold: None,
+            callout: crossing.map(|(x, y)| (x, y, "Break-even".into())),
+            log_x: true,
+            x_label: Some("Users"),
+            format_x: count,
+            format_y: money,
+        }],
+    )
+}
+
+fn latency_chart(plan: &Plan) -> String {
+    let scale = &plan.scale;
+    let limit = plan.inputs.max_ttft_s;
+    let holds = scale
+        .iter()
+        .take_while(|s| s.todays_fleet_ttft_s.is_some_and(|t| t <= limit))
+        .last();
+    let title = match (&plan.on_prem, holds) {
+        (Some(_), Some(last)) if last.users >= scale[scale.len() - 1].users => {
+            format!("Today's GPUs stay under {limit}s across this range")
+        }
+        (Some(_), Some(last)) => format!(
+            "Today's GPUs stay under {limit}s up to {} users",
+            count(last.users)
+        ),
+        _ => "Time to first word through the API".into(),
+    };
+    let mut series = vec![Series {
+        name: "API",
+        color: API_COLOR,
+        points: scale
             .iter()
             .map(|s| (s.users, Some(plan.api.ttft_p95_s)))
             .collect(),
-    )];
+    }];
     if plan.on_prem.is_some() {
-        latency_series.push(own(
-            "Own GPUs bought for today",
-            scale
+        series.push(Series {
+            name: "Own GPUs",
+            color: OWN_COLOR,
+            points: scale
                 .iter()
                 .map(|s| (s.users, s.todays_fleet_ttft_s))
                 .collect(),
-        ));
+        });
     }
-    let latency = line_chart(&Line {
-        title: "First word (p95) if demand outgrows the hardware",
-        x_label: "Users",
-        log_x: true,
-        series: latency_series,
-        marker: Some((users, "Today")),
-        threshold: Some((
-            plan.inputs.max_ttft_s,
-            format!("Objective {}", seconds(plan.inputs.max_ttft_s)),
-        )),
-        format_x: count,
-        format_y: seconds,
-    });
-    let growth = line_chart(&Line {
-        title: "Monthly cost over the planning horizon",
-        x_label: "Month",
-        log_x: false,
-        series: vec![
-            api(
-                "Hosted API",
-                plan.growth
-                    .iter()
-                    .map(|m| (f64::from(m.month), Some(m.api_usd)))
-                    .collect(),
-            ),
-            own(
-                "Own GPUs",
-                plan.growth
-                    .iter()
-                    .map(|m| (f64::from(m.month), m.own_usd))
-                    .collect(),
-            ),
-        ],
-        marker: None,
+    document(
+        312.0,
+        &title,
+        "Seconds to first word (p95), hardware sized for today",
+        &[Panel {
+            top: 76.0,
+            bottom: 268.0,
+            series,
+            marker: Some(plan.inputs.users),
+            marker_values: false,
+            threshold: Some((limit, format!("Objective {limit}s"))),
+            callout: None,
+            log_x: true,
+            x_label: Some("Users"),
+            format_x: count,
+            format_y: seconds,
+        }],
+    )
+}
+
+fn growth_chart(plan: &Plan) -> String {
+    let months = plan.inputs.horizon_months;
+    let title = match plan.horizon_own_usd {
+        Some(own) if plan.inputs.data_must_stay && own > plan.horizon_api_usd => format!(
+            "Keeping data in house costs {} more",
+            money(own - plan.horizon_api_usd)
+        ),
+        Some(own) if own < plan.horizon_api_usd => format!(
+            "Owning saves {} over {months} months",
+            money(plan.horizon_api_usd - own)
+        ),
+        Some(own) => format!(
+            "The API saves {} over {months} months",
+            money(own - plan.horizon_api_usd)
+        ),
+        None => format!("API cost over {months} months"),
+    };
+    let points = |f: &dyn Fn(&super::Month) -> Option<f64>| {
+        plan.growth
+            .iter()
+            .map(|m| (f64::from(m.month), f(m)))
+            .collect()
+    };
+    document(
+        312.0,
+        &title,
+        &format!(
+            "Monthly cost with users growing {:.0}% a month",
+            plan.inputs.monthly_growth * 100.0
+        ),
+        &[Panel {
+            top: 62.0,
+            bottom: 268.0,
+            series: vec![
+                Series {
+                    name: "API",
+                    color: API_COLOR,
+                    points: points(&|m| Some(m.api_usd)),
+                },
+                Series {
+                    name: "Own GPUs",
+                    color: OWN_COLOR,
+                    points: points(&|m| m.own_usd),
+                },
+            ],
+            marker: None,
+            marker_values: false,
+            threshold: None,
+            callout: None,
+            log_x: false,
+            x_label: Some("Month"),
+            format_x: count,
+            format_y: money,
+        }],
+    )
+}
+
+/// Concurrency and the hardware behind it: two measures, two stacked panels.
+fn concurrency_chart(plan: &Plan) -> String {
+    let scale = &plan.scale;
+    let title = match &plan.on_prem {
+        Some(p) => format!(
+            "{} GPUs answer {:.0} requests at once today",
+            p.gpus,
+            p.concurrent_requests.ceil()
+        ),
+        None => format!(
+            "{:.0} requests in flight at today's peak",
+            plan.api.concurrent_requests.ceil()
+        ),
+    };
+    let panel = |top, bottom, series, x_label| Panel {
+        top,
+        bottom,
+        series,
+        marker: Some(plan.inputs.users),
+        marker_values: false,
         threshold: None,
-        format_x: count,
-        format_y: money,
-    });
-    let gpus = line_chart(&Line {
-        title: "GPUs required to meet the objectives",
-        x_label: "Users",
+        callout: None,
         log_x: true,
-        series: vec![own(
-            "Own GPUs",
-            scale
-                .iter()
-                .map(|s| (s.users, s.gpus.map(f64::from)))
-                .collect(),
-        )],
-        marker: Some((users, "Today")),
-        threshold: None,
+        x_label,
         format_x: count,
         format_y: count,
-    });
+    };
+    let in_flight = vec![
+        Series {
+            name: "API",
+            color: API_COLOR,
+            points: scale
+                .iter()
+                .map(|s| (s.users, Some(s.api_concurrent)))
+                .collect(),
+        },
+        Series {
+            name: "Own GPUs",
+            color: OWN_COLOR,
+            points: scale.iter().map(|s| (s.users, s.own_concurrent)).collect(),
+        },
+    ];
+    let gpus = vec![Series {
+        name: "GPUs",
+        color: OWN_COLOR,
+        points: scale
+            .iter()
+            .map(|s| (s.users, s.gpus.map(f64::from)))
+            .collect(),
+    }];
+    document(
+        388.0,
+        &title,
+        "Requests in flight at peak, and GPUs needed to serve them",
+        &[
+            panel(76.0, 206.0, in_flight, None),
+            panel(250.0, 340.0, gpus, Some("Users")),
+        ],
+    )
+}
+
+pub fn charts(plan: &Plan) -> Vec<Chart> {
     let mut out = vec![
         Chart {
             id: "cost",
-            svg: cost,
+            svg: cost_chart(plan),
         },
         Chart {
             id: "latency",
-            svg: latency,
+            svg: latency_chart(plan),
         },
         Chart {
             id: "growth",
-            svg: growth,
+            svg: growth_chart(plan),
         },
         Chart {
-            id: "gpus",
-            svg: gpus,
+            id: "concurrency",
+            svg: concurrency_chart(plan),
         },
     ];
     if let Some(svg) = vram_chart(plan) {

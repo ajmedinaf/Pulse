@@ -79,6 +79,9 @@ pub struct ScalePoint {
     pub api_usd: f64,
     pub own_usd: Option<f64>,
     pub gpus: Option<u32>,
+    /// Requests being answered at once at peak (Little's law).
+    pub api_concurrent: f64,
+    pub own_concurrent: Option<f64>,
     /// p95 first-token time if today's fleet had to absorb this many users.
     pub todays_fleet_ttft_s: Option<f64>,
 }
@@ -233,7 +236,9 @@ pub fn plan(inputs: &Inputs) -> Result<Plan, String> {
                 users,
                 api_usd: api_plan(i, users).monthly_usd,
                 own_usd: own.as_ref().map(|p| p.cost.total_usd),
-                gpus: own.map(|p| p.gpus),
+                gpus: own.as_ref().map(|p| p.gpus),
+                api_concurrent: api_plan(i, users).concurrent_requests,
+                own_concurrent: own.map(|p| p.concurrent_requests),
                 todays_fleet_ttft_s: on_prem.as_ref().and_then(|p| {
                     let t = latency::ttft_p95_s(
                         i,
