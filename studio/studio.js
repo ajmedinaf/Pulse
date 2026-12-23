@@ -249,8 +249,17 @@ for (const button of document.querySelectorAll("[data-export]")) {
 $("#copy").addEventListener("click", async () => {
   const copied = await navigator.clipboard.writeText($("#command").textContent).then(() => true, () => false);
   $("#copy").textContent = copied ? "Copied" : "Select the command to copy it";
-  setTimeout(() => { $("#copy").textContent = "Copy CLI command"; }, 1500);
+  setTimeout(() => { $("#copy").textContent = "Copy command"; }, 1500);
 });
+
+// Section links scroll without replacing the scenario kept in the address.
+for (const link of document.querySelectorAll("[data-jump]")) {
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    document.getElementById(link.dataset.jump).scrollIntoView({ block: "start" });
+  });
+}
+$(".skip").addEventListener("click", (event) => { event.preventDefault(); $("#headline").focus(); });
 
 $("#controls").addEventListener("submit", (event) => event.preventDefault());
 

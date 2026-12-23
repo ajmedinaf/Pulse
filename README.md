@@ -79,6 +79,10 @@ Try it without a model: `cargo run --release -- simulate --tui`.
 
 The current [release binaries][release] (v1.3.1) include the load tester; `plan` and `studio` need a source build until the next release.
 
+## Tested on a real model
+
+Pulse measured Qwen2.5 1.5B on a 4-core CPU server with a ticket-classification load. Throughput stopped at 0.5 requests/s, and a steady 0.4 requests/s already pushed p95 first content to 28.8 s. A company sending 3 million tickets a day would need more than 170 such servers at peak. [Method, raw data and limits](docs/enterprise-test.md).
+
 ## Architecture
 
 ```

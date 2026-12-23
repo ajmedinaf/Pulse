@@ -20,6 +20,7 @@ use tokio::net::TcpListener;
 const PAGE: &str = include_str!("../../studio/index.html");
 const STYLE: &str = include_str!("../../studio/studio.css");
 const SCRIPT: &str = include_str!("../../studio/studio.js");
+const FONT: &[u8] = include_bytes!("../../studio/fonts/plus-jakarta-sans-latin-wght-normal.woff2");
 const CSP: &str = "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'";
 
 #[derive(Args)]
@@ -207,6 +208,10 @@ fn app() -> Router {
         .route(
             "/studio.css",
             get(|| async { asset("text/css; charset=utf-8", STYLE) }),
+        )
+        .route(
+            "/font.woff2",
+            get(|| async { ([(header::CONTENT_TYPE, "font/woff2")], FONT) }),
         )
         .route(
             "/studio.js",

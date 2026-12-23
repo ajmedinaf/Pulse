@@ -3,13 +3,14 @@
 use super::{Plan, export::money, hardware};
 use std::fmt::Write as _;
 
-pub const API_COLOR: &str = "#1f5fa8";
-pub const OWN_COLOR: &str = "#b04a10";
-const INK: &str = "#111827";
-const MUTE: &str = "#5b6472";
-const GRID: &str = "#eceef1";
-const AXIS: &str = "#c9ced6";
-const FONT: &str = "Inter,system-ui,-apple-system,'Segoe UI',sans-serif";
+pub const API_COLOR: &str = "#8b6cf6";
+pub const OWN_COLOR: &str = "#c9761f";
+const INK: &str = "#f4f4f6";
+const MUTE: &str = "#a1a1ab";
+const GRID: &str = "#1e1e25";
+const AXIS: &str = "#3a3a45";
+const SURFACE: &str = "#0b0b0f";
+const FONT: &str = "'Plus Jakarta Sans',Inter,system-ui,-apple-system,'Segoe UI',sans-serif";
 
 const W: f64 = 360.0;
 const LEFT: f64 = 48.0;
@@ -88,7 +89,7 @@ fn nice_ceiling(v: f64) -> f64 {
 fn header(svg: &mut String, height: f64, title: &str, subtitle: &str) {
     let _ = write!(
         svg,
-        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {height}" width="{W}" height="{height}" role="img" aria-label="{t}" font-family="{FONT}" font-size="13"><rect width="{W}" height="{height}" fill="#ffffff"/><text x="4" y="18" font-size="14.5" font-weight="600" fill="{INK}">{t}</text><text x="4" y="36" fill="{MUTE}">{}</text>"##,
+        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {height}" width="{W}" height="{height}" role="img" aria-label="{t}" font-family="{FONT}" font-size="13"><rect width="{W}" height="{height}" fill="{SURFACE}"/><text x="4" y="18" font-size="14.5" font-weight="600" fill="{INK}">{t}</text><text x="4" y="36" fill="{MUTE}">{}</text>"##,
         escape(subtitle),
         t = escape(title)
     );
@@ -98,7 +99,7 @@ fn text(svg: &mut String, x: f64, y: f64, anchor: &str, fill: &str, content: &st
     // A white halo keeps annotations legible where they cross a line.
     let _ = write!(
         svg,
-        r##"<text x="{x:.1}" y="{y:.1}" text-anchor="{anchor}" fill="{fill}" stroke="#ffffff" stroke-width="3" paint-order="stroke">{}</text>"##,
+        r##"<text x="{x:.1}" y="{y:.1}" text-anchor="{anchor}" fill="{fill}" stroke="{SURFACE}" stroke-width="3" paint-order="stroke">{}</text>"##,
         escape(content)
     );
 }
@@ -251,7 +252,7 @@ fn panel(svg: &mut String, c: &Panel) {
         if let (true, Some(m), Some((_, y))) = (c.marker_values, marker, near) {
             let _ = write!(
                 svg,
-                r##"<circle cx="{:.1}" cy="{:.1}" r="3.5" fill="{}" stroke="#ffffff" stroke-width="1.5"/>"##,
+                r##"<circle cx="{:.1}" cy="{:.1}" r="3.5" fill="{}" stroke="{SURFACE}" stroke-width="1.5"/>"##,
                 px(m),
                 py(y),
                 s.color
@@ -304,7 +305,7 @@ fn panel(svg: &mut String, c: &Panel) {
         let (cx, cy) = (px(*x), py(*y));
         let _ = write!(
             svg,
-            r##"<circle cx="{cx:.1}" cy="{cy:.1}" r="5" fill="#ffffff" stroke="{INK}" stroke-width="1.5"/><line x1="{cx:.1}" x2="{cx:.1}" y1="{:.1}" y2="{:.1}" stroke="{INK}" stroke-width="1"/>"##,
+            r##"<circle cx="{cx:.1}" cy="{cy:.1}" r="5" fill="{SURFACE}" stroke="{INK}" stroke-width="1.5"/><line x1="{cx:.1}" x2="{cx:.1}" y1="{:.1}" y2="{:.1}" stroke="{INK}" stroke-width="1"/>"##,
             cy - 6.0,
             cy - 58.0
         );
@@ -343,10 +344,10 @@ fn vram_chart(plan: &Plan) -> Option<String> {
     let free = (total - r.weights_gb - kv - overhead).max(0.0);
     // One hue from dark to light: parts of one whole.
     let parts = [
-        ("Model weights", r.weights_gb, "#1e293b"),
-        ("KV cache at batch", kv, "#64748b"),
-        ("Runtime", overhead, "#a3afc0"),
-        ("Free headroom", free, "#e5e8ed"),
+        ("Model weights", r.weights_gb, "#e2e2e8"),
+        ("KV cache at batch", kv, "#8f8fa0"),
+        ("Runtime", overhead, "#5a5a69"),
+        ("Free headroom", free, "#23232b"),
     ];
     let mut svg = String::new();
     header(
