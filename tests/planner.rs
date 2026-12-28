@@ -245,3 +245,16 @@ fn readme_figures_match_the_model() {
         assert!(committed == svg, "{path} is stale");
     }
 }
+
+#[test]
+fn a_desktop_card_is_only_used_when_named() {
+    let mut inputs = Inputs {
+        model: pulse::planner::catalog::ModelId::Llm4b,
+        ..Inputs::default()
+    };
+    let auto = planner::plan(&inputs).unwrap();
+    assert!(auto.on_prem.unwrap().gpu.id.server_grade());
+    inputs.gpu = GpuId::Rx9070xt;
+    let own = planner::plan(&inputs).unwrap().on_prem.unwrap();
+    assert_eq!(own.gpu.id, GpuId::Rx9070xt);
+}
