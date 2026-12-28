@@ -258,3 +258,15 @@ fn a_desktop_card_is_only_used_when_named() {
     let own = planner::plan(&inputs).unwrap().on_prem.unwrap();
     assert_eq!(own.gpu.id, GpuId::Rx9070xt);
 }
+
+#[test]
+fn only_an_unmeasured_plan_warns_about_capacity() {
+    let mut inputs = Inputs {
+        gpu: GpuId::H100,
+        ..Inputs::default()
+    };
+    assert!(planner::plan(&inputs).unwrap().caveat.is_some());
+    inputs.measured_tokens_per_s = Some(900.0);
+    inputs.measured_concurrency = Some(16);
+    assert!(planner::plan(&inputs).unwrap().caveat.is_none());
+}

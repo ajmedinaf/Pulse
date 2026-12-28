@@ -170,6 +170,9 @@ pub fn text(p: &Plan) -> String {
     for [a, b, c] in comparison(p) {
         let _ = writeln!(s, "{a:<28} {b:>24} {c:>24}");
     }
+    if let Some(c) = p.caveat {
+        let _ = writeln!(s, "\n{c}");
+    }
     if let Some(u) = p.break_even_users {
         let _ = writeln!(
             s,
@@ -199,6 +202,9 @@ pub fn markdown(p: &Plan) -> String {
     s.push_str("\n| | Hosted API | Own GPUs |\n|---|---:|---:|\n");
     for [a, b, c] in comparison(p) {
         let _ = writeln!(s, "| {a} | {b} | {c} |");
+    }
+    if let Some(c) = p.caveat {
+        let _ = writeln!(s, "\n> {c}");
     }
     if let Some(u) = p.break_even_users {
         let _ = writeln!(
@@ -265,6 +271,9 @@ pub fn html(p: &Plan) -> String {
         );
     }
     s.push_str("</table>");
+    if let Some(c) = p.caveat {
+        let _ = write!(s, "<p><small>{}</small></p>", escape(c));
+    }
     for c in chart::charts(p) {
         s.push_str(&c.svg);
     }
