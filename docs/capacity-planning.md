@@ -79,6 +79,8 @@ API / month  = input tokens/1e6 x input price + output tokens/1e6 x output price
 
 Operations defaults to $4,000 a month (roughly a third of an engineer). Set it to your own figure: at small scale it decides the answer. Hardware is assumed to arrive the month it is needed and is charged by amortization, so early exit from a purchase is not modeled.
 
+`rx9070xt` (AMD RX 9070 XT, a desktop card) is there to measure on your own machine; `auto` never picks it.
+
 With `gpu=auto`, Pulse picks the GPU with the lowest owned cost summed over the horizon.
 
 | GPU | VRAM | Bandwidth | Dense 16-bit TFLOPS | Price | Power |
@@ -130,6 +132,8 @@ pulse plan --calibrate study/capacity.json --set gpu=l4 --set model=llm-4b --set
 ```
 
 Measured output tokens/s, concurrency and p95 first-content time replace sections 3 and the prompt-reading part of section 4. Prompt and answer lengths in the plan should match the measured workload. `gpu` still supplies price and power.
+
+Calibrating also prints the throughput the model predicted beside the measured one. Calibrate from a single run file (such as `study/c4-r1.json`) so the prediction uses the measured prompt and answer lengths; a capacity study does not record them.
 
 ## Not modeled
 

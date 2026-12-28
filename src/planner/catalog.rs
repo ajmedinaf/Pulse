@@ -83,6 +83,15 @@ pub enum GpuId {
     A100,
     H100,
     H200,
+    /// Desktop card for measuring on your own machine. `auto` never picks it.
+    Rx9070xt,
+}
+
+impl GpuId {
+    /// Whether `auto` may recommend this card for a company deployment.
+    pub const fn server_grade(self) -> bool {
+        !matches!(self, Self::Rx9070xt)
+    }
 }
 
 #[derive(Clone, Copy, Debug, Serialize)]
@@ -97,7 +106,7 @@ pub struct Gpu {
     pub watts: f64,
 }
 
-pub const GPUS: [Gpu; 5] = [
+pub const GPUS: [Gpu; 6] = [
     gpu(
         GpuId::L4,
         "NVIDIA L4 24 GB",
@@ -142,6 +151,17 @@ pub const GPUS: [Gpu; 5] = [
         990.0,
         36_000.0,
         700.0,
+    ),
+    // Public specification (16 GB, 640 GB/s, 304 W, $599 list; non-sparse AI
+    // FP16), taken from a secondary source. Check AMD's page before relying on it.
+    gpu(
+        GpuId::Rx9070xt,
+        "AMD RX 9070 XT 16 GB",
+        16.0,
+        640.0,
+        195.0,
+        600.0,
+        304.0,
     ),
 ];
 

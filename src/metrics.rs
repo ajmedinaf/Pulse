@@ -114,16 +114,16 @@ pub fn calculate(samples: &[Sample], gaps: &Histogram<u64>, wall_seconds: f64) -
         client_tpot_ms: None,
         estimated_tokens: None,
         server_decode_tokens_per_second: (decode_ns > 0)
-            .then(|| decode_tokens as f64 * 1e9 / decode_ns as f64),
+            .then_some(decode_tokens as f64 * 1e9 / decode_ns as f64),
         server_decode_ms_per_token: (decode_tokens > 0)
-            .then(|| decode_ns as f64 / 1e6 / decode_tokens as f64),
+            .then_some(decode_ns as f64 / 1e6 / decode_tokens as f64),
         successful_with_decode_usage: decode_count,
         fulfilled_requests_per_second: rate(ok.len() as f64),
         settled_requests_per_second: rate(settled),
         successful_output_tokens_per_second: output
             .filter(|_| with_output == ok.len() && wall_seconds > 0.0)
             .map(|t| rate(t as f64)),
-        error_rate: (denominator > 0).then(|| errors as f64 / settled),
+        error_rate: (denominator > 0).then_some(errors as f64 / settled),
         input_tokens_reported: input,
         output_tokens_reported: output,
         successful_with_input_usage: with_input,

@@ -72,6 +72,20 @@ fn inputs(args: &PlanArgs) -> AppResult<Inputs> {
     if let Some(path) = &args.calibrate {
         let measured = calibration::from_json(&read_limited(path, 64 * 1024 * 1024)?)?;
         eprintln!("Calibrated from {}", measured.source);
+        match measured.predicted_tokens_per_s(&inputs) {
+            Ok(predicted) => {
+                let workload = measured.workload.map_or_else(
+                    || "the plan's prompt and answer lengths".to_owned(),
+                    |(p, a)| format!("{p:.0} prompt and {a:.0} answer tokens per request"),
+                );
+                eprintln!(
+                    "Output tokens/s: predicted {predicted:.1}, measured {:.1} ({:.2}x), for {workload}",
+                    measured.tokens_per_s,
+                    measured.tokens_per_s / predicted
+                );
+            }
+            Err(reason) => eprintln!("No prediction to compare with: {reason}"),
+        }
         measured.apply(&mut inputs);
     }
     Ok(inputs)

@@ -325,7 +325,7 @@ fn aggregate(mut c: Capacity, runs: &[Run], levels: &[usize], args: &CapacityArg
         p.slo.compliance = (args.slo.has_request_limits()
             && p.slo.verdict != Verdict::NotEvaluable
             && p.slo.settled > 0)
-            .then(|| p.slo.compliant as f64 / p.slo.settled as f64);
+            .then_some(p.slo.compliant as f64 / p.slo.settled as f64);
         p.slo.reasons = points
             .iter()
             .flat_map(|p| p.slo.reasons.iter().cloned())

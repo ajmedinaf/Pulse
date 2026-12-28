@@ -27,7 +27,7 @@ const EXPERT = [
   ["horizon_months", "Planning horizon (months)"], ["max_ttft_s", "Max seconds to first token (p95)"],
   ["min_tokens_per_s", "Min tokens/s per user"],
   ["quant", "Weight precision", ["fp16", "int8", "int4"]],
-  ["gpu", "GPU", ["auto", "l4", "l40s", "a100", "h100", "h200"]],
+  ["gpu", "GPU", ["auto", "l4", "l40s", "a100", "h100", "h200", "rx9070xt"]],
   ["api_tier", "API tier", ["auto", "small", "mid", "frontier"]],
   ["high_availability", "Spare replica (N+1)", "bool"],
   ["target_utilization", "Target GPU load (0-1)"], ["max_batch", "Max batch per replica"],

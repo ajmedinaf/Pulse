@@ -153,9 +153,10 @@ fn users_in_month(i: &Inputs, month: u32) -> f64 {
 
 /// The requested GPU, or the one with the lowest cost over the planning horizon.
 fn pick_gpu(i: &Inputs) -> Result<Gpu, String> {
-    let candidates = GPUS
-        .iter()
-        .filter(|g| i.gpu == GpuId::Auto || g.id == i.gpu);
+    let candidates = GPUS.iter().filter(|g| match i.gpu {
+        GpuId::Auto => g.id.server_grade(),
+        chosen => g.id == chosen,
+    });
     let mut best: Option<(f64, Gpu)> = None;
     let mut blockers = Vec::new();
     for gpu in candidates {
