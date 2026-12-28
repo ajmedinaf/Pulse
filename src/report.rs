@@ -267,7 +267,7 @@ pub fn compare(a: &Run, b: &Run) -> Result<Comparison, ReportError> {
 }
 pub fn delta(a: Option<f64>, b: Option<f64>) -> Option<f64> {
     a.zip(b)
-        .and_then(|(a, b)| (a != 0.0).then(|| (b - a) * 100.0 / a))
+        .and_then(|(a, b)| (a != 0.0).then_some((b - a) * 100.0 / a))
 }
 pub fn display(m: Option<f64>) -> String {
     m.map_or_else(|| "n/a".into(), |x| format!("{x:.2}"))

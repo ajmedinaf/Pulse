@@ -188,7 +188,7 @@ pub fn gate(a: &Run, b: &Run, t: Thresholds, slo: Option<Slo>) -> Gate {
             t.latency_ms,
         );
         let ratio = |rejects: usize, offered: usize| {
-            (offered > 0).then(|| rejects as f64 * 100.0 / offered as f64)
+            (offered > 0).then_some(rejects as f64 * 100.0 / offered as f64)
         };
         metric(
             "queue rejection rate (points)",

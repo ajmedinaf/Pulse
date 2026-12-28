@@ -141,9 +141,9 @@ impl Slo {
             compliant,
             first_content_missing: missing,
             compliance: (evaluable && self.has_request_limits())
-                .then(|| compliant as f64 / settled as f64),
+                .then_some(compliant as f64 / settled as f64),
             goodput: (evaluable && self.has_request_limits())
-                .then(|| compliant as f64 * 1000.0 / run.elapsed_ms),
+                .then_some(compliant as f64 * 1000.0 / run.elapsed_ms),
             reasons,
         }
     }

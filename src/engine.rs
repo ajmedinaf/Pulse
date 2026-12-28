@@ -313,7 +313,8 @@ impl Engine {
                     cancelled,
                     active: active.iter().copied().collect(),
                     fulfilled_rate: success as f64 / seconds,
-                    output_rate: (success > 0 && !missing_output).then(|| tokens as f64 / seconds),
+                    output_rate: (success > 0 && !missing_output)
+                        .then_some(tokens as f64 / seconds),
                     latency_ms: histogram_ms(&live_latency),
                     first_content_ms: histogram_ms(&live_first),
                     gaps_ms: histogram_ms(&gaps),
