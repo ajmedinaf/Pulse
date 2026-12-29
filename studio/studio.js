@@ -214,6 +214,8 @@ function render({ plan, verdict, comparison, workings, command, charts, scale })
     el("tr", {}, el("th"), el("th", { scope: "col", textContent: "Hosted API" }), el("th", { scope: "col", textContent: "Own GPUs" })),
     ...comparison.map((row) => el("tr", {}, ...row.map((textContent) => el("td", { textContent })))),
   );
+  $("#caveat").hidden = !plan.caveat;
+  $("#caveat").textContent = plan.caveat || "";
   // Chart markup is generated and escaped by the local Pulse server.
   $("#charts").replaceChildren(...charts.map((c) => el("figure", { className: c.id, innerHTML: c.svg })));
   for (const title of document.querySelectorAll("#charts title")) title.remove();

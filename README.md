@@ -81,6 +81,8 @@ The current [release binaries][release] (v1.3.1) include the load tester; `plan`
 
 ## Tested on a real model
 
+On a GPU, the uncalibrated planner predicted up to [3.4 times the measured throughput](docs/gpu-test-rx9070xt.md).
+
 Pulse measured Qwen2.5 1.5B on a 4-core CPU server with a ticket-classification load. Throughput stopped at 0.5 requests/s, and a steady 0.4 requests/s already pushed p95 first content to 28.8 s. A company sending 3 million tickets a day would need more than 170 such servers at peak. [Method, raw data and limits](docs/enterprise-test.md).
 
 ## Architecture

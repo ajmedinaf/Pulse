@@ -133,6 +133,8 @@ pulse plan --calibrate study/capacity.json --set gpu=l4 --set model=llm-4b --set
 
 Measured output tokens/s, concurrency and p95 first-content time replace sections 3 and the prompt-reading part of section 4. Prompt and answer lengths in the plan should match the measured workload. `gpu` still supplies price and power.
 
+An uncalibrated plan carries a warning, because in [our one GPU test](gpu-test-rx9070xt.md) the model predicted up to 3.4 times the measured throughput.
+
 Calibrating also prints the throughput the model predicted beside the measured one. Calibrate from a single run file (such as `study/c4-r1.json`) so the prediction uses the measured prompt and answer lengths; a capacity study does not record them.
 
 ## Not modeled

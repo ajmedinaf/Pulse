@@ -21,6 +21,10 @@ use demand::Demand;
 use hardware::{BatchLimit, Replica};
 use serde::Serialize;
 
+const UNCALIBRATED: &str = "Own-GPU capacity is estimated, not measured, and can be far too high: \
+in our one test (RX 9070 XT, Ollama, 8 parallel requests) the model predicted 3.4 times the measured throughput. \
+Calibrate on your hardware before deciding.";
+
 const MAX_REPLICAS: u32 = 100_000;
 /// A hosted API wins ties: less to operate and no hardware commitment.
 pub const API_PREFERENCE_MARGIN: f64 = 1.15;
@@ -98,6 +102,8 @@ pub struct Plan {
     pub headline: String,
     pub reasons: Vec<String>,
     pub bottlenecks: Vec<String>,
+    /// Set when own-GPU capacity comes from the model alone, not a measurement.
+    pub caveat: Option<&'static str>,
     pub horizon_api_usd: f64,
     pub horizon_own_usd: Option<f64>,
     /// Smallest user count at which owning costs no more than the API.
@@ -267,6 +273,7 @@ pub fn plan(inputs: &Inputs) -> Result<Plan, String> {
         );
     }
     let bottlenecks = bottlenecks(i, on_prem.as_ref(), blocker.as_deref(), &api, &growth);
+    let caveat = (on_prem.is_some() && i.measured_tokens_per_s.is_none()).then_some(UNCALIBRATED);
     Ok(Plan {
         inputs: i.clone(),
         demand: today,
@@ -277,6 +284,7 @@ pub fn plan(inputs: &Inputs) -> Result<Plan, String> {
         headline,
         reasons,
         bottlenecks,
+        caveat,
         horizon_api_usd: horizon_api,
         horizon_own_usd: horizon_own,
         break_even_users: break_even,
